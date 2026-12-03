@@ -6,7 +6,8 @@ import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 
 from src.px_fetcher import fetch_px
-from src.px_parser import parse_px
+from src.px_parser import parse_px, extract_municipality_codes
+
 from src.tourism_service import TourismDataError, TourismService
 
 from pathlib import Path
@@ -15,9 +16,14 @@ from fastapi.staticfiles import StaticFiles
 
 def load_tourism_service() -> TourismService:
     """Download, parse, and prepare the tourism dataset."""
+
     content = fetch_px()
+
     data, _metadata = parse_px(content)
-    return TourismService(data)
+
+    municipality_codes = extract_municipality_codes(content)
+
+    return TourismService(data, municipality_codes)
 
 
 @asynccontextmanager
@@ -184,4 +190,43 @@ def get_annual_trends(
     return {
         "municipality": municipality,
         "years": to_json_records(data),
+    }
+
+@app.get("/api/destination/{municipality_code}")
+def get_destination(
+    municipality_code: str,
+    service: TourismService = Depends(get_tourism_service),
+):
+    """Return tourism statistics for a municipality code."""
+
+    municipality = service.municipality_name_from_code(
+        municipality_code
+    )
+
+    years = service.available_years(municipality)
+
+    if not years:
+        raise HTTPException(
+            status_code=404,
+            detail="No tourism data available for this municipality.",
+        )
+
+    year = max(years)
+
+    monthly = service.monthly_overnights(municipality, year)
+    extremes = service.extreme_months(municipality, year)
+    trends = service.annual_trends(municipality)
+
+    return {
+        "municipality": {
+            "code": municipality_code,
+            "name": municipality,
+        },
+        "tourism_data": {
+            "year": year,
+            "available_years": years,
+            "monthly_overnights": to_json_records(monthly),
+            "extreme_months": extremes,
+            "annual_trends": to_json_records(trends),
+        },
     }
