@@ -360,6 +360,20 @@
         </span>
     </footer>
 
+    <dialog id="destination-dialog" class="destination-dialog" aria-labelledby="destination-heading">
+        <header class="destination-header">
+            <div>
+                <h2 id="destination-heading">About Destination</h2>
+                <p id="destination-title" class="destination-muted"></p>
+            </div>
+            <form method="dialog">
+                <button class="button button-secondary" type="submit" autofocus>Close</button>
+            </form>
+        </header>
+        <p id="destination-status" role="status" aria-live="polite"></p>
+        <div id="destination-content" class="destination-content"></div>
+    </dialog>
+
     <script
         src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     ></script>

@@ -7,6 +7,7 @@ import {
 
 import { LocationMap } from "./map.js";
 import { LocationFinderUI } from "./ui.js";
+import { DestinationDialog } from "./destination.js";
 
 
 const HEALTH_CHECK_INTERVAL_MS = 10000;
@@ -16,6 +17,7 @@ class LocationFinderApp {
     constructor() {
         this.ui = new LocationFinderUI();
         this.map = new LocationMap("map");
+        this.destination = new DestinationDialog();
 
         this.state = {
             origin: null,
@@ -260,7 +262,8 @@ class LocationFinderApp {
             this.ui.showResults(
                 result,
                 candidate => this._selectCandidate(candidate),
-                candidate => this._requestRoute(candidate)
+                candidate => this._requestRoute(candidate),
+                candidate => this.destination.open(candidate)
             );
 
             this.ui.showWarnings(result.warnings || []);

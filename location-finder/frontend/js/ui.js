@@ -357,7 +357,7 @@ export class LocationFinderUI {
 
     // Discovery results
 
-    showResults(result, onSelect, onRouteRequested) {
+    showResults(result, onSelect, onRouteRequested, onDestinationRequested) {
         this.clearResults();
 
         const candidates = result.candidates;
@@ -377,7 +377,8 @@ export class LocationFinderUI {
             const card = this._createCandidateCard(
                 candidate,
                 onSelect,
-                onRouteRequested
+                onRouteRequested,
+                onDestinationRequested
             );
 
             this.elements.resultsList.append(card);
@@ -392,7 +393,8 @@ export class LocationFinderUI {
     _createCandidateCard(
         candidate,
         onSelect,
-        onRouteRequested
+        onRouteRequested,
+        onDestinationRequested
     ) {
         const card = this._createElement(
             "article",
@@ -495,7 +497,17 @@ export class LocationFinderUI {
             onRouteRequested(candidate);
         });
 
-        actions.append(mapButton, routeButton);
+        const destinationButton = this._createElement(
+            "button",
+            "button button-secondary destination-button",
+            "About Destination"
+        );
+        destinationButton.type = "button";
+        destinationButton.addEventListener("click", () => {
+            onDestinationRequested(candidate);
+        });
+
+        actions.append(mapButton, routeButton, destinationButton);
         card.append(actions);
 
         return card;

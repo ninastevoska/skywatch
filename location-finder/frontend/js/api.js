@@ -93,3 +93,7 @@ export function discoverLocations(payload) {
 export function getRoute(payload) {
     return post("/route", payload);
 }
+
+export function requestDestination(payload) {
+    return post("/destinations", payload);
+}
