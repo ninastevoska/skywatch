@@ -15,7 +15,13 @@ class TestTourismAPI(unittest.TestCase):
 
     def setUp(self):
         """Replace live SURS data with controlled test data."""
-        self.service = TourismService(sample_data())
+        self.service = TourismService(
+            sample_data(),
+            {
+                "003": "Bled",
+                "004": "Bohinj",
+            },
+        )
 
         app.dependency_overrides[get_tourism_service] = (
             lambda: self.service
@@ -178,6 +184,62 @@ class TestTourismAPI(unittest.TestCase):
 
         self.assertEqual(response.status_code, 422)
 
+    def test_destination_by_code(self):
+        """Return complete tourism information by municipality code."""
+
+        response = self.client.get("/api/destination/004")
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.json()
+
+        self.assertEqual(data["municipality"], {
+            "code": "004",
+            "name": "Bohinj",
+        })
+
+        tourism = data["tourism_data"]
+
+        self.assertEqual(tourism["year"], 2026)
+        self.assertEqual(tourism["available_years"], [2025, 2026])
+        self.assertEqual(len(tourism["monthly_overnights"]), 12)
+        self.assertEqual(len(tourism["annual_trends"]), 2)
+
+        self.assertEqual(
+            tourism["extreme_months"]["most_visited"]["overnights"],
+            1800,
+        )
+
+    def test_destination_missing_months(self):
+        """Preserve unavailable monthly values as JSON null."""
+
+        response = self.client.get("/api/destination/004")
+
+        self.assertEqual(response.status_code, 200)
+
+        months = response.json()["tourism_data"]["monthly_overnights"]
+
+        for month in months[9:]:
+            self.assertIsNone(month["overnights"])
+
+    def test_destination_unknown_code(self):
+        """Reject unknown municipality codes."""
+
+        response = self.client.get("/api/destination/999")
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_destination_no_available_data(self):
+        """Return HTTP 404 when no valid statistics are available."""
+
+        self.service.data.loc[
+            self.service.data["OBČINE"] == "Bohinj",
+            "overnights"
+        ] = float("nan")
+
+        response = self.client.get("/api/destination/004")
+
+        self.assertEqual(response.status_code, 404)
 
 if __name__ == "__main__":
     unittest.main()

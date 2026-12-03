@@ -7,8 +7,11 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from src.px_parser import PXParseError, parse_px
-
+from src.px_parser import (
+    PXParseError,
+    parse_px,
+    extract_municipality_codes,
+)
 
 class TestPXParser(unittest.TestCase):
     """Verify PC-Axis parsing, encoding, and error handling."""
@@ -128,6 +131,43 @@ class TestPXParser(unittest.TestCase):
 
         self.assertEqual(len(paths), 1)
         self.assertFalse(paths[0].exists())
+    def test_extract_municipality_codes(self):
+        """Extract municipality codes and exclude Slovenia."""
+
+        content = (
+            'VALUES("OBČINE")="SLOVENIJA","Maribor",'
+            '"Koper/Capodistria","Hoče - Slivnica";\n'
+            'CODES("OBČINE")="0","070","050","160";'
+        ).encode("windows-1250")
+
+        result = extract_municipality_codes(content)
+
+        self.assertEqual(result, {
+            "070": "Maribor",
+            "050": "Koper/Capodistria",
+            "160": "Hoče - Slivnica",
+        })
+
+    def test_missing_municipality_codes(self):
+        """Reject metadata without municipality codes."""
+
+        content = (
+            'VALUES("OBČINE")="Maribor";'
+        ).encode("windows-1250")
+
+        with self.assertRaises(PXParseError):
+            extract_municipality_codes(content)
+
+    def test_municipality_codes_count_mismatch(self):
+        """Reject unequal numbers of names and codes."""
+
+        content = (
+            'VALUES("OBČINE")="Maribor","Bled";\n'
+            'CODES("OBČINE")="070";'
+        ).encode("windows-1250")
+
+        with self.assertRaises(PXParseError):
+            extract_municipality_codes(content)
 
 
 if __name__ == "__main__":

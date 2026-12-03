@@ -218,6 +218,49 @@ class TestTourismService(unittest.TestCase):
 
         with self.assertRaises(TourismDataError):
             TourismService(empty_data)
+    def test_municipality_name_from_code(self):
+        """Resolve municipality names using their codes."""
+
+        service = TourismService(
+            sample_data(),
+            {"003": "Bled", "004": "Bohinj"}
+        )
+
+        self.assertEqual(
+            service.municipality_name_from_code("003"),
+            "Bled"
+        )
+
+        self.assertEqual(
+            service.municipality_name_from_code("004"),
+            "Bohinj"
+        )
+
+    def test_unknown_municipality_code(self):
+        """Reject unknown municipality codes."""
+
+        service = TourismService(
+            sample_data(),
+            {"003": "Bled"}
+        )
+
+        with self.assertRaises(TourismDataError):
+            service.municipality_name_from_code("999")
+
+    def test_monthly_overnights_using_code(self):
+        """Retrieve tourism statistics using a municipality code."""
+
+        service = TourismService(
+            sample_data(),
+            {"004": "Bohinj"}
+        )
+
+        municipality = service.municipality_name_from_code("004")
+
+        monthly = service.monthly_overnights(municipality, 2025)
+
+        self.assertEqual(len(monthly), 12)
+        self.assertEqual(monthly["overnights"].sum(), 7800)
 
 
 if __name__ == "__main__":
