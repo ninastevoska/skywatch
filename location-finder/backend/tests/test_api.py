@@ -1,8 +1,14 @@
-import httpx
+import asyncio
+
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
-
-BASE_URL = "http://127.0.0.1:8003"
+from app.api import health, locations, discovery, routes
+from app.config import settings
+from app.pipes.client import NamedPipeClient
+from shared.constants import PipeOperation, ResponseStatus
+from shared.models.messages import PipeRequest
 
 DISCOVERY_REQUEST = {
     "origin": {
@@ -33,18 +39,39 @@ ROUTE_REQUEST = {
 }
 
 
-@pytest.fixture(scope="module")
-def client():
-    """Create an HTTP client for integration tests."""
+@pytest.fixture
+def client(monkeypatch, isolated_pipe):
+    """Run the actual API routers without a live Uvicorn server."""
+    for module in (health, discovery, routes):
+        monkeypatch.setattr(module.pipe_client, "pipe_path", isolated_pipe)
 
-    with httpx.Client(
-        base_url=BASE_URL,
-        timeout=180.0,
-    ) as http_client:
+    monkeypatch.setattr(settings, "pipe_connect_timeout", 2.0)
+
+    app = FastAPI()
+    for module in (health, locations, discovery, routes):
+        app.include_router(module.router)
+
+    with TestClient(app) as http_client:
         yield http_client
 
 
-def test_health(client):
+@pytest.fixture
+def worker(running_worker):
+    """Start the real worker and wait until it can respond to PING."""
+    with running_worker() as process:
+        response = asyncio.run(
+            NamedPipeClient().send_request(
+                PipeRequest(operation=PipeOperation.PING),
+                connect_timeout=15,
+                response_timeout=5,
+            )
+        )
+        assert response.status == ResponseStatus.SUCCESS
+        assert response.payload == {"available": True}
+        yield process
+
+
+def test_health(client, worker):
     response = client.get("/api/health")
 
     assert response.status_code == 200
@@ -77,7 +104,7 @@ def test_geocoding(client):
     )
 
 
-def test_discovery(client):
+def test_discovery(client, worker):
     response = client.post(
         "/api/discover",
         json=DISCOVERY_REQUEST,
@@ -119,7 +146,7 @@ def test_discovery(client):
     assert len(candidate_ids) == len(set(candidate_ids))
 
 
-def test_route(client):
+def test_route(client, worker):
     response = client.post(
         "/api/route",
         json=ROUTE_REQUEST,

@@ -1,11 +1,6 @@
 import asyncio
-import os
-import subprocess
-import sys
 import time
 
-from contextlib import contextmanager
-from pathlib import Path
 from uuid import uuid4
 
 import pywintypes
@@ -23,32 +18,7 @@ from shared.errors import PipeConnectionError
 from shared.models.messages import PipeRequest
 
 
-BACKEND_DIRECTORY = Path(__file__).resolve().parents[1]
-
-
-@contextmanager
-def running_worker():
-    """Start a separate Worker process and clean it up."""
-
-    process = subprocess.Popen(
-        [sys.executable, "-m", "worker.main"],
-        cwd=BACKEND_DIRECTORY,
-        env=os.environ.copy(),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
-    try:
-        yield process
-    finally:
-        if process.poll() is None:
-            process.terminate()
-
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+pytestmark = pytest.mark.usefixtures("isolated_pipe")
 
 
 async def send_ping(client, connect_timeout=10):
@@ -73,7 +43,7 @@ async def send_ping(client, connect_timeout=10):
     return response
 
 
-def test_pipe_communication():
+def test_pipe_communication(running_worker):
     """Verify communication between two separate processes."""
 
     client = NamedPipeClient()
@@ -84,7 +54,7 @@ def test_pipe_communication():
         assert worker.poll() is None
 
 
-def test_multiple_requests():
+def test_multiple_requests(running_worker):
     """Verify that the named pipe can handle repeated requests."""
 
     client = NamedPipeClient()
@@ -103,7 +73,7 @@ def test_multiple_requests():
         asyncio.run(execute_requests())
 
 
-def test_delayed_worker_start():
+def test_delayed_worker_start(running_worker):
     """Verify that the client waits without blocking asyncio."""
 
     client = NamedPipeClient()
@@ -153,7 +123,7 @@ def test_connection_timeout():
     print(f"\nConnection timeout: {elapsed:.2f} s")
 
 
-def test_reconnection_after_worker_restart():
+def test_reconnection_after_worker_restart(running_worker):
     """Verify reconnection after the Worker has been restarted."""
 
     client = NamedPipeClient()
@@ -173,7 +143,7 @@ def test_reconnection_after_worker_restart():
         asyncio.run(send_ping(client))
 
 
-def test_reconnection_after_timeout():
+def test_reconnection_after_timeout(running_worker):
     """Verify that a failed connection does not break the client."""
 
     client = NamedPipeClient()
@@ -187,7 +157,7 @@ def test_reconnection_after_timeout():
     with running_worker():
         asyncio.run(send_ping(client))
 
-def test_active_io_timeout_and_recovery():
+def test_active_io_timeout_and_recovery(running_worker):
     """Verify cancellation of pending I/O and subsequent recovery."""
 
     client = NamedPipeClient()
