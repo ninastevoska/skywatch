@@ -4,6 +4,8 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import re
+
 import pandas as pd
 from pyaxis import pyaxis
 
@@ -64,3 +66,41 @@ def parse_px(content: bytes) -> tuple[pd.DataFrame, dict]:
         raise PXParseError(
             f"Failed to parse the PC-Axis dataset: {exc}"
         ) from exc
+
+def extract_municipality_codes(content: bytes) -> dict[str, str]:
+    """Extract municipality codes and names from PC-Axis metadata."""
+
+    text = content.decode(PX_ENCODING)
+
+    names_match = re.search(
+        r'VALUES\("OBČINE"\)\s*=\s*(.*?);',
+        text,
+        re.DOTALL
+    )
+
+    codes_match = re.search(
+        r'CODES\("OBČINE"\)\s*=\s*(.*?);',
+        text,
+        re.DOTALL
+    )
+
+    if not names_match or not codes_match:
+        raise PXParseError(
+            "Municipality names or codes are missing."
+        )
+
+    names = re.findall(r'"([^"]*)"', names_match.group(1))
+    codes = re.findall(r'"([^"]*)"', codes_match.group(1))
+
+    if len(names) != len(codes):
+        raise PXParseError(
+            "Municipality names and codes do not match."
+        )
+
+    municipality_codes = {
+        code.zfill(3): name
+        for code, name in zip(codes, names)
+        if code != "0"
+    }
+
+    return municipality_codes

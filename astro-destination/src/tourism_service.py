@@ -30,7 +30,9 @@ class TourismDataError(ValueError):
 class TourismService:
     """Provide tourism statistics for Slovenian municipalities."""
 
-    def __init__(self, data: pd.DataFrame):
+    def __init__(self, data: pd.DataFrame, municipality_codes: dict[str, str] | None = None):
+        self.municipality_codes = municipality_codes or {}
+
         """Validate and prepare the parsed PC-Axis dataset."""
         required_columns = {
             "MESEC", "OBČINE", "DRŽAVA", "MERITVE", "DATA"
@@ -95,6 +97,17 @@ class TourismService:
         """Return available municipalities in alphabetical order."""
         return sorted(self.data["OBČINE"].unique().tolist())
 
+    def municipality_name_from_code(self, code: str) -> str:
+        """Return the municipality name associated with a code."""
+
+        name = self.municipality_codes.get(code)
+
+        if name is None:
+            raise TourismDataError(
+                f"Unknown municipality code: {code}"
+            )
+
+        return name
     def available_years(self, municipality: str) -> list[int]:
         """Return years with available data for a municipality."""
         records = self._municipality_data(municipality)
