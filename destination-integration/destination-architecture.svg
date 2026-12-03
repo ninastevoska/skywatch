@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" role="img" aria-labelledby="title desc">
+  <title id="title">SkyWatch — Destination integration architecture</title>
+  <desc id="desc">The browser submits a destination request to Location Finder. Its publisher sends the request to the RabbitMQ topic exchange, which routes it to the request queue. The Destination Worker consumes the request, resolves the municipality using GURS GeoJSON, and retrieves tourism statistics from the AstroDestination REST API, which loads SURS PC-Axis data. The worker publishes the result to the same exchange, which routes it to the result queue. The Location Finder background consumer stores the result in a thread-safe dictionary, and the SSE endpoint delivers it to the browser.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#92a6bd"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;font-size:15px;fill:#dce5ef;text-anchor:middle}
+      .group{fill:#1b222d;stroke:#49566a;stroke-width:1.3}
+      .heading{font-size:17px;font-weight:bold;fill:#e2e8f0}
+      .node{stroke-width:1.6}
+      .lf{fill:#d1fae5;stroke:#059669}
+      .mq{fill:#fef3c7;stroke:#d97706}
+      .ad{fill:#ede9fe;stroke:#7c3aed}
+      .ui{fill:#dbeafe;stroke:#2563eb}
+      .external{fill:#f1f5f9;stroke:#94a3b8}
+      .ink{fill:#172554;font-size:15px}
+      .detail{font-size:13px}
+      .link{fill:none;stroke:#92a6bd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+      .both{marker-start:url(#arrow)}
+      .label{font-size:12px;fill:#dce5ef;paint-order:stroke;stroke:#151b23;stroke-width:5px;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="1200" height="780" rx="12" fill="#151b23"/>
+  <!-- Groups -->
+  <rect class="group" x="30" y="160" width="325" height="585" rx="9"/>
+  <text class="heading" x="192.5" y="187">Location Finder · FastAPI process</text>
+  <rect class="group" x="390" y="238" width="355" height="264" rx="9"/>
+  <text class="heading" x="567.5" y="264">RabbitMQ</text>
+  <rect class="group" x="780" y="238" width="390" height="507" rx="9"/>
+  <text class="heading" x="975" y="264">AstroDestination</text>
+  <!-- Connections -->
+  <path class="link" d="M155 100 V115 Q155 125 145 125 H52 Q42 125 42 135 V195 Q42 205 52 205 H145 Q155 205 155 215 V225"/>
+  <text class="label" x="99" y="116">HTTP POST</text>
+  <path class="link" d="M230 225 V215 Q230 205 240 205 H332 Q342 205 342 195 V135 Q342 125 332 125 H240 Q230 125 230 115 V100"/>
+  <text class="label" x="294" y="116">SSE</text>
+  <path class="link" d="M193 285 V320"/>
+  <path class="link" d="M290 350 H425 Q440 350 440 335 V315 H465"/>
+  <path class="link" d="M525 342 V375 Q525 388 512 388 H480 V418"/>
+  <text class="label" x="472" y="378">destination.completed</text>
+  <path class="link" d="M610 342 V375 Q610 388 623 388 H655 V418"/>
+  <text class="label" x="666" y="378">destination.requested</text>
+  <path class="link" d="M725 448 H845"/>
+  <path class="link" d="M975 405 V315 Q975 300 960 300 H670"/>
+  <text class="label" x="815" y="290">Publish result</text>
+  <path class="link" d="M480 478 V522 Q480 535 467 535 H290"/>
+  <path class="link" d="M193 565 V620"/>
+  <path class="link" d="M95 650 H55 V255 H95"/>
+  <path class="link both" d="M915 475 V510 Q915 525 900 525 H880 V555"/>
+  <path class="link both" d="M1035 475 V510 Q1035 525 1050 525 H1070 V555"/>
+  <text class="label" x="1090" y="516">REST / JSON</text>
+  <path class="link" d="M880 675 V615"/>
+  <path class="link" d="M1070 675 V615"/>
+  <!-- Browser -->
+  <rect class="node ui" x="85" y="30" width="215" height="70" rx="5"/>
+  <text class="ink" x="192.5" y="57">Browser</text><text class="ink detail" x="192.5" y="79">About Destination</text>
+  <!-- LF nodes -->
+  <rect class="node lf" x="95" y="225" width="195" height="60" rx="5"/>
+  <text class="ink" x="192.5" y="250">REST and SSE</text><text class="ink" x="192.5" y="270">endpoints</text>
+  <rect class="node lf" x="95" y="320" width="195" height="60" rx="5"/>
+  <text class="ink" x="192.5" y="355">Request Publisher</text>
+  <rect class="node lf" x="95" y="505" width="195" height="60" rx="5"/>
+  <text class="ink" x="192.5" y="531">Result Consumer</text><text class="ink detail" x="192.5" y="551">Background thread</text>
+  <rect class="node lf" x="95" y="620" width="195" height="60" rx="5"/>
+  <text class="ink" x="192.5" y="646">Thread-safe</text><text class="ink" x="192.5" y="666">Result Dictionary</text>
+  <!-- Broker nodes -->
+  <rect class="node mq" x="465" y="282" width="205" height="60" rx="5"/>
+  <text class="ink" x="567.5" y="306">Topic Exchange</text><text class="ink detail" x="567.5" y="326">skywatch.events</text>
+  <rect class="node mq" x="410" y="418" width="140" height="60" rx="5"/>
+  <text class="ink detail" x="480" y="452">destination.results</text>
+  <rect class="node mq" x="585" y="418" width="140" height="60" rx="5"/>
+  <text class="ink detail" x="655" y="452">destination.requests</text>
+  <!-- AD nodes -->
+  <rect class="node ad" x="845" y="405" width="260" height="70" rx="5"/>
+  <text class="ink" x="975" y="433">Destination Worker</text><text class="ink detail" x="975" y="454">Independent process</text>
+  <rect class="node ad" x="800" y="555" width="160" height="60" rx="5"/>
+  <text class="ink" x="880" y="581">Municipality</text><text class="ink" x="880" y="601">Resolver</text>
+  <rect class="node ad" x="990" y="555" width="160" height="60" rx="5"/>
+  <text class="ink" x="1070" y="580">FastAPI</text><text class="ink detail" x="1070" y="600">Tourism statistics</text>
+  <rect class="node external" x="800" y="675" width="160" height="46" rx="5"/>
+  <text class="ink detail" x="880" y="703">GURS · GeoJSON</text>
+  <rect class="node external" x="990" y="675" width="160" height="46" rx="5"/>
+  <text class="ink detail" x="1070" y="703">SURS · PC-Axis</text>
+</svg>

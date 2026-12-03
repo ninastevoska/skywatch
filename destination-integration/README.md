@@ -5,64 +5,7 @@ Connects Location Finder and AstroDestination Explorer using RabbitMQ for asynch
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    UI["Browser · About Destination"]
-
-    subgraph LF["Location Finder · FastAPI Process"]
-        API["REST and SSE endpoints"]
-        PUB["Request Publisher"]
-        CON["Result Consumer · Background Thread"]
-        CACHE["Thread-safe Result Dictionary"]
-
-        API --> PUB
-        CON --> CACHE
-        CACHE --> API
-    end
-
-    subgraph RMQ["RabbitMQ"]
-        EX["Topic Exchange · skywatch.events"]
-        RQ["destination.requests"]
-        SQ["destination.results"]
-
-        EX -->|destination.requested| RQ
-        EX -->|destination.completed| SQ
-    end
-
-    subgraph AD["AstroDestination"]
-        WORKER["Destination Worker · Independent Process"]
-        RES["Municipality Resolver"]
-        REST["FastAPI · Tourism Statistics"]
-
-        WORKER <--> RES
-        WORKER <-->|REST / JSON| REST
-    end
-
-    GURS["GURS · GeoJSON"]
-    SURS["SURS · PC-Axis"]
-
-    UI -->|HTTP POST| API
-    API -->|SSE| UI
-    PUB --> EX
-    RQ --> WORKER
-    WORKER --> EX
-    SQ --> CON
-
-    GURS --> RES
-    SURS --> REST
-
-    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#172554;
-    classDef api fill:#D1FAE5,stroke:#059669,color:#064E3B;
-    classDef worker fill:#EDE9FE,stroke:#7C3AED,color:#3B0764;
-    classDef broker fill:#FEF3C7,stroke:#D97706,color:#78350F;
-    classDef external fill:#F1F5F9,stroke:#64748B,color:#1E293B;
-
-    class UI frontend;
-    class API,PUB,CON,CACHE api;
-    class WORKER,RES,REST worker;
-    class EX,RQ,SQ broker;
-    class GURS,SURS external;
-```
+![Destination Integration Architecture](destination-architecture.svg)
 
 ## Destination Analysis
 
