@@ -4,6 +4,8 @@ Location Finder discovers reachable outdoor locations for potential astronomical
 
 The main focus of this module is **interprocess communication (IPC) using Windows Named Pipes** between a FastAPI application and an independent Location Worker.
 
+The module also integrates with AstroDestination Explorer using RabbitMQ for asynchronous destination analysis and Server-Sent Events (SSE) for delivering tourism statistics to the browser.
+
 ## Setup and Running
 
 Requirements: Windows, Python 3.12 and an openrouteservice API key with access to the routing and POI services.
@@ -36,6 +38,12 @@ python -m app.main
 ```
 
 Open [http://127.0.0.1:8003](http://127.0.0.1:8003) in a browser. Interactive API documentation is available at [/docs](http://127.0.0.1:8003/docs).
+
+The About Destination functionality additionally requires RabbitMQ, the AstroDestination API and the Destination Worker.
+
+The RabbitMQ result consumer starts automatically within the FastAPI application as a background thread.
+
+[View Destination Integration setup instructions](../destination-integration/README.md)
 
 ## Architecture
 
@@ -86,6 +94,10 @@ flowchart TB
 
 The FastAPI process handles HTTP requests and geocoding. The independent worker handles location discovery and routing. All worker operations are exchanged through the named pipe; no HTTP server is required in the worker.
 
+Destination analysis uses a separate asynchronous communication workflow based on RabbitMQ. This integration operates independently of the Named Pipes communication used for location discovery and routing.
+
+[View Destination Integration architecture](../destination-integration/README.md)
+
 ## Named Pipes and Communication Protocol
 
 The application uses a local, duplex Windows named pipe (`\\.\pipe\skywatch_location_finder`) implemented with `pywin32` and overlapped I/O.
@@ -109,6 +121,21 @@ The application uses a local, duplex Windows named pipe (`\\.\pipe\skywatch_loca
 
 Supported POI categories: viewpoints, peaks, saddles, parks and campsites. Transport modes: driving, cycling and walking.
 
+## Destination Analysis
+
+The About Destination functionality provides tourism insights for selected observation locations in Slovenia.
+
+1. Select a candidate location and click **About Destination**.
+2. Publish a destination request to RabbitMQ and return a unique request ID.
+3. Establish an SSE connection to receive the result.
+4. Receive the processed tourism statistics through the background result consumer.
+5. Display monthly overnight stays, busiest and quietest months, and annual tourism trends without refreshing the page.
+
+Results are temporarily stored in a thread-safe in-memory dictionary with a retention period of five minutes. The SSE endpoint waits for a result for up to 60 seconds.
+
+Locations outside Slovenia remain available for discovery and routing, but destination tourism statistics are not supported.
+
+
 ## Project Structure
 
 ```text
@@ -125,11 +152,13 @@ location-finder/
 │   │   │   ├── health.py
 │   │   │   ├── locations.py
 │   │   │   ├── discovery.py
-│   │   │   └── routes.py
+│   │   │   ├── routes.py
+│   │   │   └── destinations.py      # Destination REST and SSE endpoints
 │   │   ├── clients/
 │   │   │   └── geocoding.py
 │   │   ├── pipes/
 │   │   │   └── client.py            # Named Pipe client
+│   │   ├── destination_messaging.py # RabbitMQ publisher and result consumer
 │   │   ├── config.py
 │   │   └── main.py
 │   │
@@ -159,49 +188,61 @@ location-finder/
 │   │   └── protocol.py             # Message framing and serialization
 │   │
 │   └── tests/
+│       ├── conftest.py              # Isolated test environment
+│       ├── test_api.py
+│       ├── test_candidates.py
+│       ├── test_destinations.py
+│       ├── test_geometry.py
+│       ├── test_pipes.py
+│       └── test_protocol.py
 │
 └── frontend/
     ├── css/
     ├── js/
     │   ├── api.js
     │   ├── app.js                   # Application state and coordination
+    │   ├── destination.js           # Destination insights and SSE handling
     │   ├── map.js
     │   └── ui.js
     └── index.html
 ```
 
-## REST API
+
+## API Endpoints
+
+### REST
 
 - `GET /api/health` – API and worker availability.
 - `GET /api/locations?name=Maribor` – geocoding search.
 - `POST /api/discover` – reachable candidate locations.
 - `POST /api/route` – navigation route to a selected destination.
+- `POST /api/destinations` – submit an asynchronous destination request and return a unique request ID (HTTP 202).
+
+### Server-Sent Events (SSE)
+
+- `GET /api/destinations/{request_id}/stream` – deliver the destination analysis result when available.
+
 
 ## Testing
 
-**53 tests passed** across the protocol, geometry, candidate processing, Named Pipes and REST API test suites.
+**65 tests passed** across the protocol, geometry, candidate processing, Named Pipes, REST API, RabbitMQ messaging and SSE test suites.
 
-From `location-finder/backend/`, with the API and worker stopped:
-
-```powershell
-python -m pytest tests/test_protocol.py tests/test_geometry.py tests/test_candidates.py tests/test_pipes.py -v
-```
-
-For REST API integration tests, start both processes first:
+Run all automated tests from `location-finder/backend/`:
 
 ```powershell
-python -m pytest tests/test_api.py -v -k "not worker_unavailable"
+python -m pytest tests/ -v
 ```
 
-Then stop only the worker and run:
-
-```powershell
-python -m pytest tests/test_api.py -v -k "worker_unavailable"
-```
+The tests use isolated Named Pipes and automatically manage test worker processes. REST API tests use FastAPI TestClient, eliminating the need to manually start the application.
 
 Named Pipe tests cover normal communication, repeated requests, delayed worker startup, connection and active I/O timeouts, and recovery after timeouts or worker restarts.
 
+Destination integration tests cover message publishing, result processing, result expiration, input validation, RabbitMQ unavailability and SSE delivery.
+
+All 65 tests were successfully executed with the application both running and stopped. External geographic API integration tests require an internet connection and a valid openrouteservice API key.
+
+
 ## Technologies
 
-Python, FastAPI, Pydantic, httpx, pywin32, Shapely, PyProj, pytest, HTML, CSS, JavaScript and Leaflet.
+Python, FastAPI, Pydantic, httpx, pywin32, Shapely, PyProj, RabbitMQ, Pika, Server-Sent Events (SSE), pytest, HTML, CSS, JavaScript and Leaflet.
 

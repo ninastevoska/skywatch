@@ -2,7 +2,8 @@
 
 SkyWatch is an astronomy-focused project designed to help users plan sky observations by integrating astronomical events, observation locations, weather information, and destination insights.
 
-The project is developed through independent, reusable modules that can later be integrated into a unified application.
+The project is developed through independent, reusable modules that can be integrated into a unified application using different communication technologies.
+
 
 ## Project Structure
 
@@ -10,13 +11,14 @@ The project is developed through independent, reusable modules that can later be
 skywatch/
 ├── astro-destination/         # Tourism statistics and destination insights
 ├── backend/
-├── data-model/                 # XML and JSON data processing
+├── data-model/                # XML and JSON data processing
+├── destination-integration/   # RabbitMQ-based destination integration
 ├── docs/
 ├── frontend/
-├── llm-observation-planner/    # AI-powered astronomical observation planner
+├── llm-observation-planner/   # AI-powered astronomical observation planner
 ├── location-finder/           # Named Pipes-based location discovery and routing
 ├── observation-conditions/    # gRPC-based weather assessment
-├── parser/                     # NASA astronomy news scraper
+├── parser/                    # NASA astronomy news scraper
 └── README.md
 ```
 
@@ -57,4 +59,12 @@ Provides hourly weather forecasts, observation suitability scores, recommended o
 
 Discovers reachable candidate locations for astronomical observation based on transport mode, travel time, distance, and location categories. Integrates Open-Meteo, openrouteservice, and openpoiservice, using Windows Named Pipes for communication between the FastAPI application and an independent location worker.
 
+Provides destination tourism insights through asynchronous integration with AstroDestination Explorer using RabbitMQ and Server-Sent Events (SSE).
+
 [View Location Finder README](location-finder/README.md)
+
+### Destination Integration
+
+Connects Location Finder and AstroDestination Explorer through RabbitMQ. Enables asynchronous destination analysis, automatic municipality identification based on geographic coordinates, and real-time delivery of tourism statistics to the user interface using Server-Sent Events (SSE).
+
+[View Destination Integration README](destination-integration/README.md)
