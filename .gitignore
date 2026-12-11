@@ -1,17 +1,33 @@
-
 # Python
 __pycache__/
 *.py[cod]
-.pytest_cache/
 .venv/
 venv/
 
-# Environment variables
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
 
-# Editor and operating system
+# Node.js
+node_modules/
+dist/
+.vite/
+
+# Logs
+*.log
+
+# Editor and IDE
 .vscode/
 .idea/
+
+# Operating system
 .DS_Store
 Thumbs.db
+Desktop.ini

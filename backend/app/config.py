@@ -1,0 +1,42 @@
+"""Central configuration for the SkyWatch backend."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    # Application configuration
+    app_name: str = "SkyWatch API"
+    app_version: str = "0.1.0"
+    app_env: Literal["development", "testing", "production"] = "development"
+    debug: bool = False
+
+    # API configuration
+    api_prefix: str = "/api/v1"
+
+    # Server configuration
+    host: str = "127.0.0.1"
+    port: int = 8000
+
+    # CORS configuration
+    cors_origins: list[str] = ["http://localhost:5173"]
+
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return a cached instance of application settings."""
+    return Settings()
