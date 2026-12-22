@@ -4,6 +4,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import SecretStr
+from sqlalchemy import URL
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,12 +31,30 @@ class Settings(BaseSettings):
 
     # CORS configuration
     cors_origins: list[str] = ["http://localhost:5173"]
+    # Database configuration
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int = 5432
+    postgres_db: str = "skywatch"
+    postgres_user: str = "skywatch"
+    postgres_password: SecretStr
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
     )
+
+    @property
+    def database_url(self) -> URL:
+        """Construct the PostgreSQL connection URL."""
+        return URL.create(
+            drivername="postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
+        )
 
 
 @lru_cache
