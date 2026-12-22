@@ -6,3 +6,4 @@ from app.models.saved_event import SavedEvent
 from app.models.saved_article import SavedArticle
 from app.models.saved_location import SavedLocation
 from app.models.observation_plan import ObservationPlan
+from app.models.user_session import UserSession

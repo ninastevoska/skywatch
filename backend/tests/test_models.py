@@ -41,6 +41,7 @@ def test_database_tables():
         "saved_articles",
         "saved_locations",
         "observation_plans",
+        "user_sessions",
     }
 
     existing_tables = set(inspect(engine).get_table_names())
