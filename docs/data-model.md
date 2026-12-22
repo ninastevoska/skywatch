@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-SkyWatch uses PostgreSQL and SQLAlchemy to manage persistent application and user data. The initial data model consists of eight relational tables and supports the core functionalities of the application.
+SkyWatch uses PostgreSQL and SQLAlchemy to manage persistent application and user data. The current data model consists of nine relational tables and supports the core functionalities of the application, including server-side user authentication. Database schema changes are managed using Alembic.
 
 ## 2. Entity-Relationship Diagram
 
@@ -13,6 +13,7 @@ erDiagram
     users ||--o{ saved_articles : saves
     users ||--o{ saved_locations : saves
     users ||--o{ observation_plans : creates
+    users ||--o{ user_sessions : has
 
     astronomical_events ||--o{ saved_events : referenced_by
     astronomical_events ||--o{ observation_plans : associated_with
@@ -27,6 +28,14 @@ erDiagram
         boolean is_active
         timestamptz created_at
         timestamptz updated_at
+    }
+    user_sessions {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        timestamptz created_at
+        timestamptz last_activity_at
+        timestamptz expires_at
     }
 
     user_preferences {
@@ -121,22 +130,31 @@ erDiagram
 - Geographical coordinates and temporal intervals must be validated.
 - Deleting a user removes associated personal data without affecting shared content.
 - Observation plans retain their own location information independently of saved locations.
+- Users may have multiple independent authentication sessions.
+- Deleting a user also removes all associated authentication sessions.
+- Session expiration must occur after the session creation time.
 
 ## 4. Security and Privacy
 
-- Passwords are hashed using Argon2id and never stored in plaintext.
+- Passwords are hashed using Argon2id with automatically generated salts and are never stored in plaintext.
 - Email addresses are validated and case-insensitive uniqueness is enforced.
-- Authentication and resource ownership are verified when accessing personal data.
-- Separate input and output schemas prevent unauthorized property modification and sensitive data exposure.
+- Authentication uses server-side sessions stored in PostgreSQL.
+- Session tokens are generated using Python's `secrets` module, and only their SHA-256 hashes are stored in the database.
+- Session tokens are delivered through HttpOnly cookies with SameSite protection and the Secure attribute enabled in production.
+- Sessions have a configurable absolute expiration and inactivity timeout, defaulting to 24 hours and 1 hour respectively.
+- Logout revokes the associated session and removes its cookie.
+- State-changing authentication requests are protected through origin validation.
+- Login and registration requests are rate limited using in-memory counters.
+- Separate input and output schemas restrict exposed user data.
 - Database queries use parameterized statements.
-- Authentication and resource-intensive endpoints use appropriate rate limiting.
-- API keys, credentials and authorization tokens are securely managed and excluded from version control.
-- XML and JSON imports are validated, with protection against unsafe XML processing.
-- Production communication uses HTTPS.
-- Automated tests verify essential authentication, authorization and data protection requirements.
+- API keys, credentials and authorization tokens must be excluded from version control.
+- Production communication must use HTTPS.
+- Automated tests verify essential authentication and data integrity requirements.
+
+Resource ownership checks and safe XML and JSON import validation will be implemented alongside the corresponding application functionalities.
 
 ## 5. Future Extensions
 
-The data model may be extended when required by additional functionality, including advanced observation history, persistent caching and Google Calendar authorization.
+The data model may be extended to support external authentication providers, Google Calendar authorization, advanced observation history and persistent caching.
 
-Detailed field constraints, indexes and authentication mechanisms will be finalized during implementation.
+Google authentication may be introduced through a dedicated user identities table while retaining the existing server-side session mechanism.
