@@ -9,7 +9,7 @@ The central application backend of SkyWatch, responsible for coordinating integr
 - Python 3.12
 - Docker Desktop with Docker Compose
 
-### Installation and Startup
+### Installation and Configuration
 
 Run the following commands from the root of the SkyWatch repository using PowerShell:
 
@@ -33,13 +33,31 @@ if (-not (Test-Path .env)) {
 
 Set a secure `POSTGRES_PASSWORD` in the `.env` file before initializing the database for the first time.
 
+### Start PostgreSQL
+
 Make sure Docker Desktop is running, then start PostgreSQL:
 
 ```powershell
 docker compose up -d --wait
 ```
 
-Start the backend:
+### Apply Database Migrations
+
+After starting the PostgreSQL container, apply the database migrations:
+
+```powershell
+python -m alembic upgrade head
+```
+
+To check the current database migration:
+
+```powershell
+python -m alembic current
+```
+
+Alembic manages database schema changes and tracks the applied migration revisions.
+
+### Start the Backend
 
 ```powershell
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -57,7 +75,7 @@ The backend is available at http://127.0.0.1:8000.
 
 ## Database
 
-The backend uses PostgreSQL 17, SQLAlchemy and Psycopg.
+The backend uses PostgreSQL 17, SQLAlchemy for database modeling and access, Psycopg as the PostgreSQL driver, and Alembic for database schema migrations.
 
 PostgreSQL runs in a Docker container with persistent storage provided by a Docker volume. The database is accessible locally through port 5432.
 
@@ -71,6 +89,12 @@ To stop the database without removing its persistent data:
 
 ```powershell
 docker compose stop
+```
+
+To check for database schema changes that require a new migration:
+
+```powershell
+python -m alembic check
 ```
 
 ## Configuration
@@ -87,13 +111,21 @@ backend/
 │   ├── api/
 │   │   ├── __init__.py
 │   │   └── health.py
+│   ├── models/
 │   ├── __init__.py
 │   ├── config.py
 │   ├── database.py
 │   └── main.py
+├── migrations/
+│   ├── versions/
+│   ├── env.py
+│   ├── README
+│   └── script.py.mako
 ├── tests/
 │   ├── test_database.py
-│   └── test_health.py
+│   ├── test_health.py
+│   └── test_models.py
+├── alembic.ini
 ├── docker-compose.yml
 ├── .env.example
 ├── requirements.txt
@@ -102,13 +134,17 @@ backend/
 
 ## Testing
 
-From the `backend/` directory, with the virtual environment activated and PostgreSQL running:
+From the `backend/` directory, with the virtual environment activated, PostgreSQL running and database migrations applied:
 
 ```powershell
 python -m pytest tests/ -v
 ```
 
-The current test suite contains 14 tests covering API endpoints, application configuration, database connectivity, session management and database availability handling.
+The current test suite contains 19 tests covering API endpoints, application configuration, database connectivity, session management, database availability and data integrity.
+
+Database model tests use transaction rollback to prevent test data from being permanently stored in the development database.
+
+Tests must not be executed against a production database.
 
 ## Current Development Status
 
@@ -120,9 +156,11 @@ The backend currently provides:
 - PostgreSQL infrastructure.
 - SQLAlchemy connection and session management.
 - Application and database health checks.
-- Automated tests.
+- Database models for users, preferences, astronomical events, news articles, saved content and observation plans.
+- Database schema management using Alembic.
+- Automated tests for API functionality and database integrity.
 
-Database models, schema migrations, authentication and business functionalities will be introduced incrementally.
+User authentication, integration of existing services and application business logic will be introduced incrementally.
 
 ## Further Documentation
 
