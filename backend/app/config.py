@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import PositiveInt, SecretStr
 from sqlalchemy import URL
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +31,14 @@ class Settings(BaseSettings):
 
     # CORS configuration
     cors_origins: list[str] = ["http://localhost:5173"]
+    
+    backend_origin: str = "http://127.0.0.1:8000"
+
+    # Authentication configuration
+    session_cookie_name: str = "skywatch_session"
+    session_max_age_seconds: PositiveInt = 86400
+    session_idle_timeout_seconds: PositiveInt = 3600
+
     # Database configuration
     postgres_host: str = "127.0.0.1"
     postgres_port: int = 5432
@@ -55,6 +63,10 @@ class Settings(BaseSettings):
             port=self.postgres_port,
             database=self.postgres_db,
         )
+    @property
+    def session_cookie_secure(self) -> bool:
+        """Require HTTPS for session cookies in production."""
+        return self.app_env == "production"
 
 
 @lru_cache
