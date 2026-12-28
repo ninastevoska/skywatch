@@ -11,9 +11,13 @@ from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.events import router as events_router
 from app.api.news import router as news_router
+from app.api.observation_conditions import (
+    router as observation_conditions_router,
+)
 
 from app.config import get_settings
 from app.scheduler import start_scheduler
+
 
 
 settings = get_settings()
@@ -83,6 +87,10 @@ app.include_router(health_router, prefix=settings.api_prefix)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(events_router, prefix=settings.api_prefix)
 app.include_router(news_router, prefix=settings.api_prefix)
+app.include_router(
+    observation_conditions_router,
+    prefix=settings.api_prefix,
+)
 
 @app.get("/", tags=["General"])
 def root() -> dict[str, str]:

@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     events_sync_interval_hours: PositiveInt = 24
     news_sync_interval_hours: PositiveInt = 24
 
+    # Observation Conditions gRPC configuration
+    observation_grpc_address: str = "127.0.0.1:50051"
+    observation_grpc_timeout_seconds: PositiveInt = 30
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",

@@ -64,6 +64,27 @@ python -m alembic current
 
 Alembic manages database schema changes and tracks the applied migration revisions.
 
+### Start the Observation Conditions Service
+
+Open a separate PowerShell terminal from the repository root:
+
+```powershell
+cd observation-conditions
+
+python -m venv .venv
+
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install -r backend/requirements.txt
+
+cd backend
+
+python -m app.grpc.server
+```
+
+The gRPC server runs on `127.0.0.1:50051`.
+Keep this terminal open while using observation conditions.
+
 ### Start the Backend
 
 ```powershell
@@ -113,6 +134,15 @@ filtering, text search and pagination.
 The news endpoint supports date range filtering, text search,
 sorting by publication date and pagination.
 
+### Observation Conditions Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/observation-conditions/forecast` | Retrieve hourly weather forecasts |
+| POST | `/api/v1/observation-conditions/evaluate` | Evaluate weather suitability |
+| POST | `/api/v1/observation-conditions/windows` | Find suitable observation windows |
+| POST | `/api/v1/observation-conditions/compare/stream` | Stream location comparison results |
+
 
 ## Authentication and Security
 
@@ -131,6 +161,31 @@ The authentication mechanism includes:
 - Secure cookie settings and origin validation.
 - Rate limiting for registration and login requests.
 - Restricted user response schemas.
+
+## Observation Conditions
+
+The core backend communicates directly with the existing
+Observation Conditions service through gRPC and Protocol Buffers.
+
+The service retrieves weather forecasts from Open-Meteo,
+evaluates weather suitability and identifies suitable observation
+windows.
+
+Weather data is retrieved on demand. Unlike astronomical events
+and astronomy news, it is not periodically synchronized with
+the database.
+
+Location comparison uses gRPC server-side streaming.
+The core backend forwards individual results to the frontend
+using Server-Sent Events (SSE).
+
+Both components use the shared service definition located at
+`observation-conditions/proto/observation_conditions.proto`.
+
+The generated Python Protobuf modules are stored in `backend/proto/`.
+
+The current assessment considers weather conditions only.
+Astronomical visibility and light pollution are not included.
 
 ## Database
 
@@ -226,6 +281,8 @@ The data synchronization settings are:
 - `SCHEDULER_ENABLED`: Enable or disable background synchronization.
 - `EVENTS_SYNC_INTERVAL_HOURS`: Synchronization interval (default: 24).
 - `NEWS_SYNC_INTERVAL_HOURS`: News synchronization interval (default: 24).
+- `OBSERVATION_GRPC_ADDRESS`: Observation Conditions service address (default: `127.0.0.1:50051`).
+- `OBSERVATION_GRPC_TIMEOUT_SECONDS`: gRPC request timeout (default: 30 seconds).
 
 ## Project Structure
 
@@ -237,17 +294,20 @@ backend/
 │   │   ├── auth.py
 │   │   ├── events.py
 │   │   ├── health.py
-│   │   └── news.py
+│   │   ├── news.py
+│   │   └── observation_conditions.py
 │   ├── clients/
 │   │   ├── __init__.py
 │   │   ├── news_parser.py
+│   │   ├── observation_conditions.py
 │   │   └── spacecatalog.py
 │   ├── models/
 │   ├── schemas/
 │   │   ├── __init__.py
 │   │   ├── astronomical_events.py
 │   │   ├── auth.py
-│   │   └── news.py
+│   │   ├── news.py
+│   │   └── observation_conditions.py
 │   ├── services/
 │   │   ├── __init__.py
 │   │   ├── astronomical_events.py
@@ -266,6 +326,10 @@ backend/
 │   ├── env.py
 │   ├── README
 │   └── script.py.mako
+├── proto/
+│   ├── __init__.py
+│   ├── observation_conditions_pb2.py
+│   └── observation_conditions_pb2_grpc.py
 ├── tests/
 │   ├── conftest.py
 │   ├── test_auth.py
@@ -275,6 +339,7 @@ backend/
 │   ├── test_models.py
 │   ├── test_news.py
 │   ├── test_news_parser.py
+│   ├── test_observation_conditions.py
 │   ├── test_scheduler.py
 │   ├── test_security.py
 │   └── test_spacecatalog.py
@@ -308,6 +373,10 @@ The current test suite contains 71 tests covering:
 - Background scheduling and application lifecycle management.
 - News parser execution and JSON validation.
 - News synchronization, searching, filtering and sorting.
+- Observation Conditions gRPC integration.
+- Weather request validation and error handling.
+- Location comparison streaming and SSE responses.
+
 
 Database and authentication tests use transaction rollback to prevent test data from being permanently stored.
 
@@ -333,6 +402,9 @@ The backend currently provides:
 - NASA Watch the Skies web scraping integration.
 - Astronomy news management and retrieval.
 - Scheduled synchronization of astronomy news.
+- Direct gRPC integration with Observation Conditions.
+- Weather forecasts and observation suitability assessment.
+- Location comparison using server-side streaming and SSE.
 
 The authentication implementation currently supports local email and password accounts. Email verification, password recovery, external authentication providers and additional production hardening remain future extensions.
 
