@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     # External API configuration
     spacecatalog_base_url: str = "https://spacecatalog.org/api/v1"
 
+    # Scheduler configuration
+    scheduler_enabled: bool = True
+    events_sync_interval_hours: PositiveInt = 24
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",

@@ -86,6 +86,17 @@ The authentication flow can be tested using Swagger UI. Register a user, log in,
 
 State-changing authentication requests must include an allowed `Origin` header.
 
+### Astronomical Events Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/events` | List, search and filter astronomical events |
+| GET | `/api/v1/events/{event_id}` | Retrieve event details |
+
+The events endpoint supports date range filtering, event type
+filtering, text search and pagination.
+
+
 ## Authentication and Security
 
 SkyWatch uses server-side authentication sessions stored in PostgreSQL.
@@ -128,6 +139,28 @@ To check for database schema changes that require a new migration:
 python -m alembic check
 ```
 
+## Astronomical Events and Synchronization
+
+Astronomical events are retrieved from the SpaceCatalog REST API
+and stored in PostgreSQL.
+
+The synchronization covers the current and following calendar year.
+Existing records are updated without creating duplicates or changing
+their internal identifiers. Previously stored historical events
+are preserved.
+
+APScheduler manages automatic synchronization in the background.
+The next execution is determined from the last successful
+synchronization stored in the database.
+
+The default synchronization interval is 24 hours.
+
+If the external API is unavailable, existing data remains available.
+
+The scheduler starts and stops with the FastAPI application.
+It is designed for single-process execution and is disabled
+during automated testing.
+
 ## Configuration
 
 Application, database and authentication settings are loaded and validated using Pydantic Settings.
@@ -145,6 +178,12 @@ During frontend development, use a consistent hostname for the frontend and back
 Production deployments must use HTTPS, disable debug mode and explicitly configure trusted application origins.
 
 The current rate limiter uses in-memory storage and is intended for single-process development environments. Distributed production deployments require shared rate-limit storage and appropriate proxy configuration.
+
+The data synchronization settings are:
+
+- `SPACECATALOG_BASE_URL`: SpaceCatalog REST API base URL.
+- `SCHEDULER_ENABLED`: Enable or disable background synchronization.
+- `EVENTS_SYNC_INTERVAL_HOURS`: Synchronization interval (default: 24).
 
 ## Project Structure
 
@@ -195,7 +234,7 @@ From the `backend/` directory, with the virtual environment activated, PostgreSQ
 python -m pytest tests/ -v
 ```
 
-The current test suite contains 38 tests covering:
+The current test suite contains 55 tests covering:
 
 - API endpoints and health checks.
 - Application configuration and database connectivity.
@@ -204,6 +243,10 @@ The current test suite contains 38 tests covering:
 - User registration, login and logout.
 - Session expiration and authentication enforcement.
 - Origin validation and authentication rate limiting.
+- External REST API communication and response validation.
+- Astronomical event synchronization and data integrity.
+- Event searching, filtering and pagination.
+- Background scheduling and application lifecycle management.
 
 Database and authentication tests use transaction rollback to prevent test data from being permanently stored.
 
@@ -223,6 +266,9 @@ The backend currently provides:
 - Session-based user authentication.
 - Reusable authentication dependencies.
 - Automated functional and security tests.
+- SpaceCatalog REST API integration.
+- Astronomical event management and retrieval.
+- Scheduled background data synchronization.
 
 The authentication implementation currently supports local email and password accounts. Email verification, password recovery, external authentication providers and additional production hardening remain future extensions.
 

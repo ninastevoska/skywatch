@@ -5,20 +5,39 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from contextlib import asynccontextmanager
+
 from app.api.auth import router as auth_router
 from app.api.health import router as health_router
 from app.api.events import router as events_router
 
 from app.config import get_settings
+from app.scheduler import start_scheduler
 
 
 settings = get_settings()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Manage background jobs during the application lifecycle."""
+
+    scheduler = None
+
+    if settings.scheduler_enabled:
+        scheduler = start_scheduler()
+
+    try:
+        yield
+    finally:
+        if scheduler is not None:
+            scheduler.shutdown()
 
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Central application backend for SkyWatch.",
     debug=settings.debug,
+    lifespan=lifespan,
 )
 
 # Configure cross-origin requests from the frontend.
