@@ -8,6 +8,7 @@ The central application backend of SkyWatch, responsible for coordinating integr
 
 - Python 3.12
 - Docker Desktop with Docker Compose
+- Node.js and npm
 
 ### Installation and Configuration
 
@@ -29,6 +30,12 @@ Create the local configuration file if it does not already exist:
 if (-not (Test-Path .env)) {
     Copy-Item .env.example .env
 }
+```
+Install the dependencies of the existing astronomy news parser
+from the `backend/` directory:
+
+```powershell
+npm ci --prefix ../parser
 ```
 
 Set a secure `POSTGRES_PASSWORD` in the `.env` file before initializing the database for the first time.
@@ -96,6 +103,16 @@ State-changing authentication requests must include an allowed `Origin` header.
 The events endpoint supports date range filtering, event type
 filtering, text search and pagination.
 
+### Astronomy News Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/news` | List, search, filter and sort astronomy news |
+| GET | `/api/v1/news/{article_id}` | Retrieve individual article details |
+
+The news endpoint supports date range filtering, text search,
+sorting by publication date and pagination.
+
 
 ## Authentication and Security
 
@@ -161,6 +178,30 @@ The scheduler starts and stops with the FastAPI application.
 It is designed for single-process execution and is disabled
 during automated testing.
 
+## Astronomy News and Synchronization
+
+Astronomy news is collected from NASA Watch the Skies using
+the existing Node.js and Puppeteer web scraper.
+
+The Python backend executes the scraper through the subprocess
+module, validates the generated JSON data using Pydantic and
+synchronizes articles with PostgreSQL.
+
+Articles are uniquely identified by their original URLs.
+Synchronization preserves existing internal identifiers and
+prevents duplicate records.
+
+The shared APScheduler instance refreshes news every 24 hours
+by default. If synchronization fails, previously stored news
+remains available.
+
+The generated JSON file is an intermediate data format and
+is not required in version control. PostgreSQL is the primary
+data source for the application frontend.
+
+On the first application startup, initial data synchronization
+runs in the background. News may not be immediately available.
+
 ## Configuration
 
 Application, database and authentication settings are loaded and validated using Pydantic Settings.
@@ -184,6 +225,7 @@ The data synchronization settings are:
 - `SPACECATALOG_BASE_URL`: SpaceCatalog REST API base URL.
 - `SCHEDULER_ENABLED`: Enable or disable background synchronization.
 - `EVENTS_SYNC_INTERVAL_HOURS`: Synchronization interval (default: 24).
+- `NEWS_SYNC_INTERVAL_HOURS`: News synchronization interval (default: 24).
 
 ## Project Structure
 
@@ -234,7 +276,7 @@ From the `backend/` directory, with the virtual environment activated, PostgreSQ
 python -m pytest tests/ -v
 ```
 
-The current test suite contains 55 tests covering:
+The current test suite contains 71 tests covering:
 
 - API endpoints and health checks.
 - Application configuration and database connectivity.
@@ -247,6 +289,8 @@ The current test suite contains 55 tests covering:
 - Astronomical event synchronization and data integrity.
 - Event searching, filtering and pagination.
 - Background scheduling and application lifecycle management.
+- News parser execution and JSON validation.
+- News synchronization, searching, filtering and sorting.
 
 Database and authentication tests use transaction rollback to prevent test data from being permanently stored.
 
@@ -269,6 +313,9 @@ The backend currently provides:
 - SpaceCatalog REST API integration.
 - Astronomical event management and retrieval.
 - Scheduled background data synchronization.
+- NASA Watch the Skies web scraping integration.
+- Astronomy news management and retrieval.
+- Scheduled synchronization of astronomy news.
 
 The authentication implementation currently supports local email and password accounts. Email verification, password recovery, external authentication providers and additional production hardening remain future extensions.
 

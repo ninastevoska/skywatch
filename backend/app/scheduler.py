@@ -9,9 +9,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.clients.spacecatalog import SpaceCatalogError
 from app.config import get_settings
+
 from app.database import SessionLocal
 from app.models import AstronomicalEvent
 from app.services.astronomical_events import sync_astronomical_events
+
+from app.clients.news_parser import NewsParserError
+from app.models import AstronomicalEvent, NewsArticle
+from app.services.news import sync_news_articles
 
 
 logger = logging.getLogger(__name__)
@@ -56,6 +61,44 @@ def get_next_event_sync() -> datetime:
 
     return max(now, next_sync)
 
+def run_news_sync() -> None:
+    """Synchronize astronomy news in a separate database session."""
+
+    try:
+        with SessionLocal() as db:
+            result = sync_news_articles(db)
+
+        logger.info("Astronomy news synchronized: %s", result)
+
+    except (NewsParserError, SQLAlchemyError):
+        logger.exception("Astronomy news synchronization failed.")
+
+
+def get_next_news_sync() -> datetime:
+    """Determine when astronomy news should be synchronized."""
+
+    settings = get_settings()
+
+    try:
+        with SessionLocal() as db:
+            last_sync = db.scalar(
+                select(func.max(NewsArticle.synced_at))
+                .where(NewsArticle.source == "NASA Watch the Skies")
+            )
+    except SQLAlchemyError:
+        logger.exception("Unable to determine the last news synchronization.")
+        return datetime.now(timezone.utc)
+
+    now = datetime.now(timezone.utc)
+
+    if last_sync is None:
+        return now
+
+    next_sync = last_sync + timedelta(
+        hours=settings.news_sync_interval_hours
+    )
+
+    return max(now, next_sync)
 
 def start_scheduler() -> BackgroundScheduler:
     """Configure and start background synchronization jobs."""
@@ -70,6 +113,17 @@ def start_scheduler() -> BackgroundScheduler:
         hours=settings.events_sync_interval_hours,
         id="astronomical_events",
         next_run_time=get_next_event_sync(),
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=None,
+    )
+
+    scheduler.add_job(
+        run_news_sync,
+        trigger="interval",
+        hours=settings.news_sync_interval_hours,
+        id="astronomy_news",
+        next_run_time=get_next_news_sync(),
         max_instances=1,
         coalesce=True,
         misfire_grace_time=None,

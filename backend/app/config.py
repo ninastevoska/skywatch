@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     # Scheduler configuration
     scheduler_enabled: bool = True
     events_sync_interval_hours: PositiveInt = 24
+    news_sync_interval_hours: PositiveInt = 24
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
