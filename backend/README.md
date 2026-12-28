@@ -235,20 +235,31 @@ backend/
 │   ├── api/
 │   │   ├── __init__.py
 │   │   ├── auth.py
-│   │   └── health.py
+│   │   ├── events.py
+│   │   ├── health.py
+│   │   └── news.py
+│   ├── clients/
+│   │   ├── __init__.py
+│   │   ├── news_parser.py
+│   │   └── spacecatalog.py
 │   ├── models/
 │   ├── schemas/
 │   │   ├── __init__.py
-│   │   └── auth.py
+│   │   ├── astronomical_events.py
+│   │   ├── auth.py
+│   │   └── news.py
 │   ├── services/
 │   │   ├── __init__.py
-│   │   └── auth.py
+│   │   ├── astronomical_events.py
+│   │   ├── auth.py
+│   │   └── news.py
 │   ├── __init__.py
 │   ├── config.py
 │   ├── database.py
 │   ├── dependencies.py
 │   ├── main.py
 │   ├── rate_limit.py
+│   ├── scheduler.py
 │   └── security.py
 ├── migrations/
 │   ├── versions/
@@ -256,11 +267,17 @@ backend/
 │   ├── README
 │   └── script.py.mako
 ├── tests/
+│   ├── conftest.py
 │   ├── test_auth.py
 │   ├── test_database.py
+│   ├── test_events.py
 │   ├── test_health.py
 │   ├── test_models.py
-│   └── test_security.py
+│   ├── test_news.py
+│   ├── test_news_parser.py
+│   ├── test_scheduler.py
+│   ├── test_security.py
+│   └── test_spacecatalog.py
 ├── alembic.ini
 ├── docker-compose.yml
 ├── .env.example
