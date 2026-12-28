@@ -257,6 +257,48 @@ data source for the application frontend.
 On the first application startup, initial data synchronization
 runs in the background. News may not be immediately available.
 
+## Location Explorer
+
+The core backend integrates with the Location Finder service
+through its REST API.
+
+The integration provides:
+
+- Geographic location search using Open-Meteo Geocoding.
+- Discovery of reachable observation locations.
+- Travel distance and duration estimation.
+- Reachable area visualization using GeoJSON isochrones.
+- Navigation route calculation.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/locations/search` | Search geographic locations |
+| POST | `/api/v1/locations/discover` | Discover reachable locations |
+| POST | `/api/v1/locations/route` | Calculate a navigation route |
+
+### Integration Architecture
+
+The Location Finder remains an independent service.
+
+The core backend communicates with its REST API, while
+the Location Finder API communicates with its worker
+through Windows Named Pipes.
+
+The worker integrates OpenRouteService and OpenPoiService
+for geographic discovery and routing.
+
+Location data is retrieved on demand. No scheduled
+synchronization or persistent storage is required for
+location discovery.
+
+The Location Finder API must be running at
+http://127.0.0.1:8003 by default.
+
+Weather suitability is evaluated separately through
+the Observation Conditions service.
+
 ## Configuration
 
 Application, database and authentication settings are loaded and validated using Pydantic Settings.
@@ -358,7 +400,7 @@ From the `backend/` directory, with the virtual environment activated, PostgreSQ
 python -m pytest tests/ -v
 ```
 
-The current test suite contains 71 tests covering:
+The current test suite contains 92 tests covering:
 
 - API endpoints and health checks.
 - Application configuration and database connectivity.

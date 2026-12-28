@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import PositiveInt, SecretStr
+from pydantic import PositiveInt, SecretStr, Field
 from sqlalchemy import URL
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     # Observation Conditions gRPC configuration
     observation_grpc_address: str = "127.0.0.1:50051"
     observation_grpc_timeout_seconds: PositiveInt = 30
+
+    # Location Finder configuration
+    location_finder_base_url: str = "http://127.0.0.1:8003"
+    location_finder_timeout_seconds: float = Field(default=180.0, gt=0)
+    location_finder_geocoding_timeout_seconds: float = Field(default=20.0, gt=0)
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
