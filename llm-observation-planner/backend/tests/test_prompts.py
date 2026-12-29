@@ -260,3 +260,49 @@ def test_location_prompt_handles_unobservable_events():
     assert "empty locations list" in instructions
     assert "new moon" in instructions
     assert "unrelated objects" in instructions
+
+@pytest.mark.parametrize(
+    "weather",
+    [
+        None,
+        {
+            "time": "2027-08-12T20:00:00Z",
+            "score": 85,
+            "rating": "Excellent",
+            "reasons": [
+                "Low cloud cover provides good sky visibility."
+            ],
+        },
+    ],
+)
+def test_contextual_plan_prompt(sample_event, weather):
+    request = make_request(
+        sample_event,
+        {
+            "feature": "plan",
+            "experience": "beginner",
+            "observation_mode": "visual",
+            "observation": {
+                "location": {
+                    "name": "Areh",
+                    "latitude": 46.497,
+                    "longitude": 15.509,
+                },
+                "planned_start": "2027-08-12T20:00:00Z",
+                "planned_end": "2027-08-12T22:00:00Z",
+                "weather": weather,
+            },
+        },
+    )
+
+    user_prompt = build_messages(request)[1]["content"]
+
+    assert "Areh" in user_prompt
+    assert "2027-08-12T20:00:00Z" in user_prompt
+
+    if weather is None:
+        assert '"weather": null' in user_prompt
+    else:
+        assert '"score": 85.0' in user_prompt
+        assert '"rating": "Excellent"' in user_prompt
+        assert weather["reasons"][0] in user_prompt

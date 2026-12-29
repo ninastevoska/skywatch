@@ -106,6 +106,34 @@ python -m pytest tests/
 
 The test suite covers data validation, dynamic prompt construction, API endpoints, and error handling. External services are mocked during automated API testing.
 
+
+## Central Backend Integration
+
+The LLM Observation Planner supports integration with the
+central SkyWatch backend through its existing REST endpoint:
+
+`POST /api/recommendations`
+
+The recommendation request supports:
+
+- Multiple items of available observation equipment.
+- User experience levels from the central backend.
+- Exact observation locations and time intervals.
+- Optional weather assessments from the Observation Conditions service.
+
+The existing standalone frontend and request formats remain
+supported.
+
+The LLM generates recommendations and practical observation
+guides without independently calculating weather conditions
+or claiming verified astronomical visibility.
+
+For central backend integration, run the service on port 8005:
+
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8005
+```
+
 ## External Services
 
 - [SpaceCatalog API](https://spacecatalog.org/) – astronomical events and event details.

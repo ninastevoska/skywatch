@@ -121,6 +121,10 @@ astronomical event.
 Consider the event type, user experience, equipment already
 owned, and visual observation versus photography.
 
+- Consider all equipment listed by the user.
+- An empty equipment list or "none" means the user has
+  no declared observation equipment.
+- Prioritize equipment the user already owns.
 - Prefer practical and affordable equipment.
 - Do not recommend unnecessary purchases.
 - Explain when existing equipment is sufficient.
@@ -132,16 +136,35 @@ owned, and visual observation versus photography.
 """.strip(),
 
     "plan": """
-Create a practical step-by-step plan for the selected event.
+Create a practical step-by-step observation guide for
+the selected astronomical event.
 
-Consider the event date, starting location, user experience,
-available time, and observation mode.
+Consider the user's experience, available equipment,
+observation mode, location and available time.
 
+If an observation context is provided:
+- Use the supplied observation location and time interval.
+- Do not replace them with another location or time.
+- Adapt preparation and observation steps to this context.
+- Use the supplied weather assessment when available.
+- Treat the weather score as a weather suitability estimate,
+  not as proof of astronomical visibility.
+- The assessment applies to its supplied timestamp,
+  not necessarily the entire observation interval.
+- If weather data is unavailable, explain that the conditions
+  should be checked closer to the observation.
+
+If no observation context is provided:
+- Use the supplied origin and approximate duration.
+
+GENERAL RULES:
 - Provide clear, logically ordered preparation and
   observation steps.
 - Do not invent precise viewing times or weather forecasts.
 - Do not assume that the event is visible from the user's
   location without sufficient information.
+- Do not claim that local darkness, visibility, accessibility
+  or horizon conditions have been verified.
 - If the event has already passed, do not describe it
   as an upcoming event.
 - If the event is inherently unobservable, explain this

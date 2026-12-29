@@ -186,3 +186,42 @@ def test_location_response_max_three_locations():
             "locations": locations,
             "general_advice": "Check local conditions.",
         })
+
+
+def test_multiple_equipment_preferences():
+    preferences = EquipmentPreferences(
+        experience="advanced",
+        available_equipment=[
+            "binoculars",
+            "camera",
+            "tripod",
+        ],
+        observation_mode="photography",
+    )
+
+    assert len(preferences.available_equipment) == 3
+
+
+def test_invalid_observation_time_range():
+    with pytest.raises(ValidationError):
+        PlanPreferences(
+            experience="beginner",
+            observation_mode="visual",
+            observation={
+                "location": {
+                    "name": "Areh",
+                    "latitude": 46.497,
+                    "longitude": 15.509,
+                },
+                "planned_start": "2027-08-12T22:00:00Z",
+                "planned_end": "2027-08-12T20:00:00Z",
+            },
+        )
+
+
+def test_missing_plan_context():
+    with pytest.raises(ValidationError):
+        PlanPreferences(
+            experience="beginner",
+            observation_mode="visual",
+        )
