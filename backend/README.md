@@ -327,6 +327,45 @@ Supported preferences include:
 Preferences are stored in PostgreSQL and can be used
 for personalized location exploration and observation planning.
 
+## Saved Items
+
+Authenticated users can save astronomical events, news
+articles and observation locations for later use.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/users/me/saved-events` | List saved events |
+| PUT | `/api/v1/users/me/saved-events/{event_id}` | Save an event |
+| DELETE | `/api/v1/users/me/saved-events/{event_id}` | Remove a saved event |
+| GET | `/api/v1/users/me/saved-articles` | List saved articles |
+| PUT | `/api/v1/users/me/saved-articles/{article_id}` | Save an article |
+| DELETE | `/api/v1/users/me/saved-articles/{article_id}` | Remove a saved article |
+| GET | `/api/v1/users/me/saved-locations` | List saved locations |
+| POST | `/api/v1/users/me/saved-locations` | Save a location |
+| DELETE | `/api/v1/users/me/saved-locations/{location_id}` | Remove a saved location |
+
+### Implementation
+
+- Saved events and articles reference existing database records.
+- Saved locations store geographic coordinates, names,
+  categories and external source information.
+- Database constraints prevent duplicate records.
+- Event and article saving operations are idempotent.
+- Duplicate locations return HTTP 409 Conflict.
+- All list endpoints support pagination through `limit` and `offset`.
+- Users can access and modify only their own saved content.
+- All endpoints require session-based authentication.
+- State-changing requests require a trusted origin.
+- Personal responses use the `Cache-Control: no-store` header.
+
+### Tests
+
+```bash
+python -m pytest tests/test_saved.py -v
+```
+
 ### API Endpoints
 
 | Method | Endpoint | Description |
