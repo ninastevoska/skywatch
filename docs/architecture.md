@@ -38,7 +38,7 @@ The central backend is responsible for:
 - Coordination of observation planning and location exploration.
 - Integration with existing services and external APIs.
 - Management of saved content and observation plans.
-- XML and JSON import and export.
+- XML and JSON export of observation plans.
 - Google Calendar integration.
 - Coordination of data synchronization and refresh operations.
 
@@ -54,7 +54,7 @@ External data is stored when persistence improves availability, performance or u
 
 The existing components are incorporated into the final application as follows:
 
-- **Data Model:** adapted to support XML and JSON import, export and validation of actual application data.
+- **Data Model:** serialization logic adapted to support XML and JSON export of observation plans.
 - **News Parser:** reused for automated collection of NASA news, with database integration and periodic execution.
 - **AstroDestination:** retained for processing tourism statistics and geographical municipality data.
 - **Observation Conditions:** retained as a gRPC service for weather forecasts, condition evaluation and location comparison.

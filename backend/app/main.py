@@ -21,6 +21,7 @@ from app.api.users import router as users_router
 from app.api.saved import router as saved_router
 from app.api.plans import router as plans_router
 from app.api.ai import router as ai_router
+from app.api.data_exchange import router as data_exchange_router
 
 from app.config import get_settings
 from app.scheduler import start_scheduler
@@ -104,6 +105,10 @@ app.include_router(users_router, prefix=settings.api_prefix)
 app.include_router(saved_router, prefix=settings.api_prefix)
 app.include_router(plans_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
+app.include_router(
+    data_exchange_router,
+    prefix=settings.api_prefix,
+)
 
 @app.get("/", tags=["General"])
 def root() -> dict[str, str]:

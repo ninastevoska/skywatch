@@ -63,7 +63,7 @@ Users can manage their personal information, preferences and observation activit
 - Manage saved astronomical events, locations and news.
 - Create, view, edit and delete observation plans.
 - Mark observations as planned, completed or cancelled.
-- Export and import observation data using XML and JSON.
+- Export observation plans using XML and JSON.
 - Add astronomical events and planned observations to Google Calendar with reminders.
 
 ## 3. Additional Functional Requirements
