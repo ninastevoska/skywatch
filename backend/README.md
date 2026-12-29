@@ -311,6 +311,38 @@ format.
 The Astro Destination service downloads, processes and
 refreshes the dataset every 7 days by default.
 
+## User Preferences
+
+Authenticated users can manage their default observation
+and travel preferences.
+
+Supported preferences include:
+
+- Default geographic location.
+- Preferred transport mode.
+- Maximum travel time.
+- Observation experience level.
+- Available astronomical equipment.
+
+Preferences are stored in PostgreSQL and can be used
+for personalized location exploration and observation planning.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/users/me/preferences` | Retrieve user preferences |
+| PUT | `/api/v1/users/me/preferences` | Create or replace user preferences |
+
+Authentication is required for both endpoints.
+
+User identity is obtained from the authenticated session.
+Database operations are restricted to the current user's
+preferences.
+
+PostgreSQL UPSERT ensures that each user has at most
+one preferences record.
+
 ### API Endpoints
 
 | Method | Endpoint | Description |
