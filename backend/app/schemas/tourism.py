@@ -2,6 +2,11 @@
 
 from pydantic import BaseModel, Field
 
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, model_validator
+
 
 # Statistical models
 
@@ -84,3 +89,50 @@ class DestinationTourismData(BaseModel):
 class DestinationResponse(BaseModel):
     municipality: MunicipalityInfo
     tourism_data: DestinationTourismData
+
+
+class DestinationRequest(BaseModel):
+    location_id: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+class DestinationAcceptedResponse(BaseModel):
+    request_id: UUID
+    status: Literal["accepted"]
+
+
+class DestinationResult(BaseModel):
+    request_id: UUID
+
+    status: Literal[
+        "success",
+        "not_supported",
+        "no_data",
+        "error",
+        "timeout",
+    ]
+
+    event_type: Literal["destination.completed"] | None = None
+
+    municipality: MunicipalityInfo | None = None
+    tourism_data: DestinationTourismData | None = None
+
+    message: str | None = None
+
+    @model_validator(mode="after")
+    def validate_result(self) -> "DestinationResult":
+        if self.status == "success":
+            if self.municipality is None or self.tourism_data is None:
+                raise ValueError(
+                    "Successful results must contain tourism data "
+                    "and municipality information."
+                )
+
+        elif not self.message:
+            raise ValueError(
+                "Unsuccessful results must contain a message."
+            )
+
+        return self

@@ -4,6 +4,7 @@ from typing import TypeVar
 
 import httpx
 from pydantic import BaseModel
+from uuid import UUID
 
 from app.config import get_settings
 from app.schemas.locations import (
@@ -12,6 +13,12 @@ from app.schemas.locations import (
     GeocodingResponse,
     RouteRequest,
     RouteResponse,
+)
+
+from app.schemas.tourism import (
+    DestinationRequest,
+    DestinationAcceptedResponse,
+    DestinationResult,
 )
 
 
@@ -35,6 +42,9 @@ class LocationFinderClient:
         self.geocoding_timeout = (
             settings.location_finder_geocoding_timeout_seconds
         )
+        self.destination_timeout = (
+            settings.location_finder_destination_timeout_seconds
+        )
 
     async def search_locations(
         self,
@@ -50,6 +60,111 @@ class LocationFinderClient:
             params={"name": name, "limit": limit},
             timeout=self.geocoding_timeout,
         )
+
+    async def request_destination(
+        self,
+        request: DestinationRequest,
+    ) -> DestinationAcceptedResponse:
+        """Request asynchronous destination analysis."""
+
+        return await self._request(
+            method="POST",
+            path="/api/destinations",
+            response_model=DestinationAcceptedResponse,
+            data=request,
+            timeout=self.destination_timeout,
+        )
+
+    async def get_destination_result(
+        self,
+        request_id: UUID,
+    ) -> DestinationResult:
+        """Receive and validate a destination analysis SSE result."""
+
+        try:
+            async with httpx.AsyncClient(
+                base_url=self.base_url,
+                timeout=self.destination_timeout,
+            ) as client:
+
+                async with client.stream(
+                    "GET",
+                    f"/api/destinations/{request_id}/stream",
+                ) as response:
+
+                    response.raise_for_status()
+
+                    content_type = response.headers.get(
+                        "content-type", ""
+                    )
+
+                    if not content_type.startswith("text/event-stream"):
+                        raise LocationFinderError(
+                            502,
+                            "Invalid destination stream content type.",
+                        )
+
+                    data_lines = []
+
+                    async for line in response.aiter_lines():
+
+                        if line.startswith("data:"):
+                            data_lines.append(line[5:].lstrip(" "))
+
+                        elif line == "" and data_lines:
+                            payload = "\n".join(data_lines)
+
+                            result = DestinationResult.model_validate_json(
+                                payload
+                            )
+
+                            if result.request_id != request_id:
+                                raise LocationFinderError(
+                                    502,
+                                    "Destination request ID mismatch.",
+                                )
+
+                            return result
+
+                    raise LocationFinderError(
+                        502,
+                        "Destination stream ended without a result.",
+                    )
+
+        except httpx.TimeoutException as exc:
+            raise LocationFinderError(
+                504,
+                "Destination analysis request timed out.",
+            ) from exc
+
+        except httpx.ConnectError as exc:
+            raise LocationFinderError(
+                503,
+                "Location Finder service is unavailable.",
+            ) from exc
+
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
+
+            if status_code not in (503, 504):
+                status_code = 502
+
+            raise LocationFinderError(
+                status_code,
+                "Destination stream request failed.",
+            ) from exc
+
+        except httpx.RequestError as exc:
+            raise LocationFinderError(
+                502,
+                "Destination stream communication failed.",
+            ) from exc
+
+        except ValueError as exc:
+            raise LocationFinderError(
+                502,
+                "Invalid destination analysis result.",
+            ) from exc
 
     async def discover_locations(
         self,

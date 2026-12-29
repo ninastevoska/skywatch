@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     astro_destination_base_url: str = "http://127.0.0.1:8004"
     astro_destination_timeout_seconds: float = Field(default=15.0, gt=0)
 
+    location_finder_destination_timeout_seconds: float = Field(
+        default=75.0,
+        gt=0,
+    )
+
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
         env_file_encoding="utf-8",
