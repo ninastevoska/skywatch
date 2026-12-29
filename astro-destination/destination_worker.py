@@ -43,7 +43,7 @@ RESULT_ROUTING_KEY = os.getenv(
 
 ASTRO_DESTINATION_URL = os.getenv(
     "ASTRO_DESTINATION_URL",
-    "http://localhost:8000"
+    "http://127.0.0.1:8004"
 ).rstrip("/")
 
 logger = logging.getLogger(__name__)
