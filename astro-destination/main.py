@@ -14,6 +14,18 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+import asyncio
+import logging
+import os
+
+from apscheduler.schedulers.background import BackgroundScheduler
+
+logger = logging.getLogger(__name__)
+
+TOURISM_REFRESH_INTERVAL_HOURS = int(
+    os.getenv("TOURISM_REFRESH_INTERVAL_HOURS", "168")
+)
+
 def load_tourism_service() -> TourismService:
     """Download, parse, and prepare the tourism dataset."""
 
@@ -25,19 +37,58 @@ def load_tourism_service() -> TourismService:
 
     return TourismService(data, municipality_codes)
 
+def refresh_tourism_service(app: FastAPI) -> None:
+    """Refresh tourism data while retaining the previous valid dataset."""
+
+    try:
+        service = load_tourism_service()
+
+    except Exception:
+        logger.exception("Tourism data refresh failed.")
+        return
+
+    app.state.tourism_service = service
+
+    logger.info("Tourism data refreshed successfully.")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load the remote PC-Axis dataset once at application startup."""
+    """Load and periodically refresh tourism data."""
+
+    if TOURISM_REFRESH_INTERVAL_HOURS <= 0:
+        raise ValueError(
+            "Tourism refresh interval must be positive."
+        )
+
     print("Loading tourism data from SURS...")
 
-    app.state.tourism_service = load_tourism_service()
+    app.state.tourism_service = await asyncio.to_thread(
+        load_tourism_service
+    )
 
     print("Tourism data loaded successfully.")
 
-    yield
+    scheduler = BackgroundScheduler(timezone="UTC")
 
-    app.state.tourism_service = None
+    scheduler.add_job(
+        refresh_tourism_service,
+        trigger="interval",
+        hours=TOURISM_REFRESH_INTERVAL_HOURS,
+        args=[app],
+        id="tourism_refresh",
+        max_instances=1,
+        coalesce=True,
+    )
+
+    scheduler.start()
+
+    try:
+        yield
+
+    finally:
+        scheduler.shutdown(wait=True)
+
+        app.state.tourism_service = None
 
 
 app = FastAPI(

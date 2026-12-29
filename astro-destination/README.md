@@ -84,6 +84,20 @@ Locations outside Slovenia are reported as unsupported without affecting the glo
 [View Destination Integration README](../destination-integration/README.md)
 
 
+### Data Refresh
+
+The PC-Axis dataset is downloaded, parsed and validated
+when the AstroDestination API starts.
+
+APScheduler automatically refreshes tourism data every
+168 hours (7 days).
+
+The refresh interval is configurable through the
+`TOURISM_REFRESH_INTERVAL_HOURS` environment variable.
+
+The refresh runs in the background without interrupting
+access to existing tourism data. If a refresh fails,
+the last valid dataset remains available in memory.
 
 ## Testing
 
@@ -93,7 +107,7 @@ Run the automated tests from the `astro-destination/` directory:
 python -m pytest tests/ -v
 ```
 
-**66 tests passed** across data retrieval, PC-Axis parsing, statistical calculations, REST API endpoints, municipality identification and RabbitMQ message processing.
+**69 tests passed** across data retrieval, PC-Axis parsing, statistical calculations, REST API endpoints, municipality identification and RabbitMQ message processing.
 
 External services and RabbitMQ communication are mocked where required.
 
