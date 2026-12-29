@@ -311,6 +311,47 @@ format.
 The Astro Destination service downloads, processes and
 refreshes the dataset every 7 days by default.
 
+## Observation Plans
+
+Authenticated users can create and manage personalized
+astronomical observation plans.
+
+Each observation plan includes an astronomical event,
+observation location, planned time interval, status,
+and optional personal notes.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/plans` | Create an observation plan |
+| GET | `/api/v1/plans` | List observation plans |
+| GET | `/api/v1/plans/{plan_id}` | Retrieve a specific plan |
+| PUT | `/api/v1/plans/{plan_id}` | Update an observation plan |
+| DELETE | `/api/v1/plans/{plan_id}` | Delete an observation plan |
+
+### Implementation
+
+- Observation plans are stored in PostgreSQL.
+- Each plan references an existing astronomical event.
+- Location information is stored independently of saved locations.
+- Timezone-aware timestamps are required.
+- The observation end time must be after the start time.
+- Supported statuses are planned, completed and cancelled.
+- Plans can be filtered by status and paginated.
+- Users can only access and modify their own plans.
+- All endpoints require session-based authentication.
+- State-changing requests require a trusted origin.
+
+Creating an observation plan does not require weather forecasts,
+routing information or AI recommendations.
+
+### Tests
+
+```bash
+python -m pytest tests/test_plans.py -v
+```
+
 ## User Preferences
 
 Authenticated users can manage their default observation

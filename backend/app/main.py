@@ -19,6 +19,7 @@ from app.api.tourism import router as tourism_router
 from app.api.destinations import router as destinations_router
 from app.api.users import router as users_router
 from app.api.saved import router as saved_router
+from app.api.plans import router as plans_router
 
 from app.config import get_settings
 from app.scheduler import start_scheduler
@@ -100,6 +101,7 @@ app.include_router(
 app.include_router(destinations_router, prefix=settings.api_prefix)
 app.include_router(users_router, prefix=settings.api_prefix)
 app.include_router(saved_router, prefix=settings.api_prefix)
+app.include_router(plans_router, prefix=settings.api_prefix)
 
 @app.get("/", tags=["General"])
 def root() -> dict[str, str]:
