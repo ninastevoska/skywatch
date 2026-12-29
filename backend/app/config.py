@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     astro_destination_base_url: str = "http://127.0.0.1:8004"
     astro_destination_timeout_seconds: float = Field(default=15.0, gt=0)
 
+    # LLM service configuration
+    llm_base_url: str = "http://127.0.0.1:8005"
+    llm_timeout_seconds: float = 75.0
+
     location_finder_destination_timeout_seconds: float = Field(
         default=75.0,
         gt=0,

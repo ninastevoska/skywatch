@@ -299,6 +299,48 @@ http://127.0.0.1:8003 by default.
 Weather suitability is evaluated separately through
 the Observation Conditions service.
 
+
+## AI Recommendations
+
+The central backend integrates the existing LLM Observation
+Planner service through REST.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/v1/ai/facts` | Generate astronomical event explanations |
+| POST | `/api/v1/ai/equipment` | Generate personalized equipment recommendations |
+| POST | `/api/v1/ai/guide` | Generate contextual observation guides |
+
+### Integration
+
+- Astronomical event data is retrieved from PostgreSQL.
+- Prompts are dynamically constructed using event data and
+  user-provided preferences.
+- Observation guides may include weather assessments retrieved
+  from the Observation Conditions gRPC service.
+- Guides can also be generated when weather data is unavailable.
+- The LLM service communicates with OpenRouter.
+- Structured JSON responses are validated using Pydantic.
+- All AI endpoints require authentication and a trusted origin.
+- The OpenRouter API key remains within the LLM service.
+
+### Configuration
+
+```env
+LLM_BASE_URL=http://127.0.0.1:8005
+LLM_TIMEOUT_SECONDS=75
+```
+
+The LLM Observation Planner must be running on the configured address.
+
+### Tests
+
+```bash
+python -m pytest tests/test_ai.py -v
+```
+
 ## Tourism Analytics
 
 The core backend integrates with the Astro Destination
