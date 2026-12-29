@@ -299,6 +299,38 @@ http://127.0.0.1:8003 by default.
 Weather suitability is evaluated separately through
 the Observation Conditions service.
 
+## Tourism Analytics
+
+The core backend integrates with the Astro Destination
+service through its REST API.
+
+Tourism statistics are obtained from the Statistical
+Office of the Republic of Slovenia (SURS) in PC-Axis
+format.
+
+The Astro Destination service downloads, processes and
+refreshes the dataset every 7 days by default.
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/v1/tourism/municipalities` | Available municipalities |
+| GET | `/api/v1/tourism/years` | Available years |
+| GET | `/api/v1/tourism/monthly` | Monthly overnight stays |
+| GET | `/api/v1/tourism/compare` | Municipality comparison |
+| GET | `/api/v1/tourism/extremes` | Busiest and quietest months |
+| GET | `/api/v1/tourism/trends` | Annual tourism trends |
+
+The core backend validates responses from the service
+and handles communication errors.
+
+Missing statistical values are preserved as null.
+Incomplete annual datasets are explicitly identified.
+
+The Astro Destination API must be running at
+http://127.0.0.1:8004 by default.
+
 ## Configuration
 
 Application, database and authentication settings are loaded and validated using Pydantic Settings.

@@ -15,6 +15,7 @@ from app.api.observation_conditions import (
     router as observation_conditions_router,
 )
 from app.api.locations import router as locations_router
+from app.api.tourism import router as tourism_router
 
 from app.config import get_settings
 from app.scheduler import start_scheduler
@@ -88,6 +89,7 @@ app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(events_router, prefix=settings.api_prefix)
 app.include_router(news_router, prefix=settings.api_prefix)
 app.include_router(locations_router, prefix=settings.api_prefix)
+app.include_router(tourism_router, prefix=settings.api_prefix)
 app.include_router(
     observation_conditions_router,
     prefix=settings.api_prefix,
