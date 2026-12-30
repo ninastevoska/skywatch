@@ -1,5 +1,6 @@
 """XML and JSON serialization of observation plans."""
 
+import re
 import xml.etree.ElementTree as ET
 
 from typing import Any
@@ -8,6 +9,24 @@ from app.schemas.data_exchange import (
     DataFormat,
     ObservationPlanDocument,
 )
+
+
+INVALID_XML_CHARACTERS = re.compile(
+    r"[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\U00010000-\U0010FFFF]"
+)
+
+
+class InvalidXMLDataError(Exception):
+    """Data contains characters not permitted in XML 1.0."""
+
+
+def validate_xml_text(value: str) -> None:
+    """Ensure that text contains only valid XML 1.0 characters."""
+
+    if INVALID_XML_CHARACTERS.search(value):
+        raise InvalidXMLDataError(
+            "Data contains invalid XML characters."
+        )
 
 
 def add_xml_data(
@@ -25,8 +44,13 @@ def add_xml_data(
 
         if isinstance(value, dict):
             add_xml_data(element, value)
+
         else:
-            element.text = str(value)
+            text = str(value)
+
+            validate_xml_text(text)
+
+            element.text = text
 
 
 def serialize_xml(

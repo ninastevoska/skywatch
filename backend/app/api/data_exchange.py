@@ -9,7 +9,10 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import User
 from app.schemas.data_exchange import DataFormat
-from app.services.data_codec import serialize_document
+from app.services.data_codec import (
+    InvalidXMLDataError,
+    serialize_document,
+)
 from app.services.data_exchange import ExportLimitError, export_plans
 from app.services.plans import PlanNotFoundError
 
@@ -63,7 +66,17 @@ def export_observation_plans(
             detail=str(exc),
         ) from exc
 
-    content = serialize_document(document, data_format)
+    try:
+        content = serialize_document(document, data_format)
+
+    except InvalidXMLDataError:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Unable to export observation plans as XML. "
+                "Please use JSON format instead."
+            ),
+        ) from None
 
     media_type = (
         "application/xml"

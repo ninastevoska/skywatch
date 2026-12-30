@@ -115,7 +115,7 @@ def plan_data(event):
         "planned_start": "2027-08-12T20:00:00Z",
         "planned_end": "2027-08-12T22:00:00Z",
         "status": "planned",
-        "notes": "Bring binoculars & camera.",
+        "notes": "Bring binoculars & camera. Čisto nebo <ideal> 🌙",
     }
 
 
@@ -292,3 +292,36 @@ def test_invalid_format(client):
     )
 
     assert response.status_code == 422
+
+def test_invalid_xml_characters(client, plan_data):
+    register_and_login(client)
+
+    plan_data["notes"] = "Observation\x0bnotes"
+
+    create_plan(client, plan_data)
+
+    # Invalid XML characters must prevent XML export.
+    response = client.get(
+        BASE_URL,
+        params={"format": "xml"},
+    )
+
+    assert response.status_code == 409
+
+    assert response.json()["detail"] == (
+        "Unable to export observation plans as XML. "
+        "Please use JSON format instead."
+    )
+
+    # JSON export must remain available.
+    response = client.get(
+        BASE_URL,
+        params={"format": "json"},
+    )
+
+    assert response.status_code == 200
+
+    assert (
+        response.json()["plans"][0]["notes"]
+        == plan_data["notes"]
+    )
