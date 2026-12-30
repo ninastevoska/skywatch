@@ -13,7 +13,6 @@ from sqlalchemy import (
     Uuid,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -57,11 +56,7 @@ class ObservationPlan(Base):
     status: Mapped[str] = mapped_column(
         String(20), server_default="planned"
     )
-
-    weather_data: Mapped[dict | None] = mapped_column(JSONB)
-    route_data: Mapped[dict | None] = mapped_column(JSONB)
-    ai_recommendations: Mapped[dict | None] = mapped_column(JSONB)
-
+    
     notes: Mapped[str | None] = mapped_column(Text)
 
     google_calendar_event_id: Mapped[str | None] = mapped_column(

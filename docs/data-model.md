@@ -29,6 +29,7 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+
     user_sessions {
         uuid id PK
         uuid user_id FK
@@ -108,9 +109,6 @@ erDiagram
         timestamptz planned_start
         timestamptz planned_end
         varchar status
-        jsonb weather_data
-        jsonb route_data
-        jsonb ai_recommendations
         text notes
         varchar google_calendar_event_id
         timestamptz created_at
@@ -122,17 +120,18 @@ erDiagram
 
 - UUIDs are used as internal identifiers and timezone-aware timestamps are used for temporal data.
 - Astronomical events and news articles are stored persistently and refreshed periodically.
-- Weather, routing, tourism and AI data are retrieved on demand. Selected results may be stored as JSONB snapshots within observation plans.
+- Weather, routing, tourism, astronomical observability and AI recommendations are retrieved on demand and are not stored within observation plans.
 - Duplicate saved content is prevented through database constraints.
 - Astronomical events are uniquely identified by the combination of `source` and `external_id`.
 - Synchronization preserves existing internal identifiers and user associations.
 - Observation statuses are limited to `planned`, `completed` and `cancelled`.
-- Geographical coordinates and temporal intervals must be validated.
-- Deleting a user removes associated personal data without affecting shared content.
+- Geographical coordinates and temporal intervals are validated.
 - Observation plans retain their own location information independently of saved locations.
+- Deleting a user removes associated personal data and authentication sessions without affecting shared content.
 - Users may have multiple independent authentication sessions.
-- Deleting a user also removes all associated authentication sessions.
 - Session expiration must occur after the session creation time.
+- Observation plans can be exported in XML and JSON formats.
+- The optional `google_calendar_event_id` field is reserved for future Google Calendar integration.
 
 ## 4. Security and Privacy
 
@@ -143,18 +142,19 @@ erDiagram
 - Session tokens are delivered through HttpOnly cookies with SameSite protection and the Secure attribute enabled in production.
 - Sessions have a configurable absolute expiration and inactivity timeout, defaulting to 24 hours and 1 hour respectively.
 - Logout revokes the associated session and removes its cookie.
-- State-changing authentication requests are protected through origin validation.
+- State-changing authenticated requests are protected through origin validation.
 - Login and registration requests are rate limited using in-memory counters.
 - Separate input and output schemas restrict exposed user data.
+- Resource ownership checks restrict access to personal preferences, saved items and observation plans.
+- XML and JSON exports include only observation plans belonging to the authenticated user.
+- XML export validates characters to prevent the generation of invalid XML documents.
 - Database queries use parameterized statements.
 - API keys, credentials and authorization tokens must be excluded from version control.
 - Production communication must use HTTPS.
-- Automated tests verify essential authentication and data integrity requirements.
-
-Resource ownership checks and safe XML and JSON import validation will be implemented alongside the corresponding application functionalities.
+- Automated tests verify essential authentication, authorization and data integrity requirements.
 
 ## 5. Future Extensions
 
-The data model may be extended to support external authentication providers, Google Calendar authorization, advanced observation history and persistent caching.
+The data model may be extended to support external authentication providers, Google Calendar integration, advanced observation history and persistent caching.
 
 Google authentication may be introduced through a dedicated user identities table while retaining the existing server-side session mechanism.
