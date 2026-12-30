@@ -182,6 +182,28 @@ Individual weather assessments use the beginning of the
 corresponding UTC forecast hour. Observation plans and AI
 guides retain the user's original observation time.
 
+## Astronomical Observability
+
+The backend integrates the SpaceCatalog Ephemeris API to retrieve
+astronomical observability data for a selected location and time.
+
+The integration supports:
+
+- The Sun, the Moon and seven planets.
+- Targets defined by equatorial coordinates (RA and DEC).
+- Altitude, azimuth and sky conditions over a 24-hour period.
+- Rise, set and transit times.
+- Astronomical observation windows and optimal observation time.
+
+Endpoint:
+
+- `GET /api/v1/astronomy/ephemeris`
+
+Astronomical observability and weather suitability are evaluated
+separately. Target observability does not necessarily indicate
+the visibility of an entire astronomical event.
+Night-time observation windows are not applicable to the Sun.
+
 ## Location Explorer
 
 The core backend integrates with the Location Finder service through REST. Internally, the Location Finder API communicates with its worker through Windows Named Pipes.
