@@ -250,6 +250,7 @@ def test_observation_guide(
     weather_available,
 ):
     async def evaluate_conditions(request):
+        assert request.time == "2027-08-12T20:00:00+00:00"
         if not weather_available:
             raise grpc.aio.AioRpcError(
                 grpc.StatusCode.UNAVAILABLE,
@@ -305,7 +306,7 @@ def test_observation_guide(
                 "longitude": 15.509,
             },
             "time_range": {
-                "start_time": "2027-08-12T20:00:00Z",
+                "start_time": "2027-08-12T20:30:00Z",
                 "end_time": "2027-08-12T22:00:00Z",
             },
             "preferences": preferences,
@@ -318,6 +319,12 @@ def test_observation_guide(
     observation = requests[0]["preferences"]["observation"]
 
     assert observation["location"]["name"] == "Areh"
+    assert datetime.fromisoformat(
+        observation["planned_start"]
+    ) == datetime(
+        2027, 8, 12, 20, 30,
+        tzinfo=timezone.utc,
+    )
 
     if weather_available:
         assert observation["weather"]["score"] == 85

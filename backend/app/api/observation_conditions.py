@@ -23,6 +23,7 @@ from app.schemas.observation_conditions import (
     ConditionsResponse,
     ObservationWindowsResponse,
 )
+from app.weather_time import floor_to_utc_hour
 from proto import observation_conditions_pb2 as pb2
 
 
@@ -125,11 +126,11 @@ async def get_weather_forecast(
 async def evaluate_conditions(
     data: ConditionsInput,
 ) -> ConditionsResponse:
-    """Evaluate weather suitability at a selected time."""
+    """Evaluate weather suitability using the selected UTC forecast hour."""
 
     request = pb2.ConditionsRequest(
         location=to_proto_location(data.location),
-        time=data.time.isoformat(),
+        time=floor_to_utc_hour(data.time).isoformat(),
     )
 
     try:

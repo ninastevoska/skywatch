@@ -290,3 +290,108 @@ def test_location_comparison(
     else:
         assert second_result["score"] == 83.7
         assert second_result["error"] is None
+
+@pytest.mark.parametrize(
+    "selected_time, expected_time",
+    [
+        (
+            "2026-12-29T18:30:00Z",
+            "2026-12-29T18:00:00+00:00",
+        ),
+        (
+            "2026-12-29T19:45:00+01:00",
+            "2026-12-29T18:00:00+00:00",
+        ),
+        (
+            "2026-12-30T00:15:00+01:00",
+            "2026-12-29T23:00:00+00:00",
+        ),
+    ],
+)
+def test_evaluate_conditions_hour_alignment(
+    client,
+    monkeypatch,
+    forecast_data,
+    location,
+    weather,
+    selected_time,
+    expected_time,
+):
+    weather.time = expected_time
+
+    mock = AsyncMock(
+        return_value=pb2.ConditionsResponse(
+            location=location,
+            time=weather.time,
+            score=98,
+            rating="Excellent",
+            reasons=["Low cloud cover"],
+            weather=weather,
+        )
+    )
+
+    monkeypatch.setattr(
+        api.grpc_client,
+        "evaluate_conditions",
+        mock,
+    )
+
+    response = client.post(
+        "/api/v1/observation-conditions/evaluate",
+        json={
+            "location": forecast_data["location"],
+            "time": selected_time,
+        },
+    )
+
+    assert response.status_code == 200
+
+    mock.assert_awaited_once()
+
+    request = mock.call_args.args[0]
+
+    assert request.time == expected_time
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    ["forecast", "windows", "compare/stream"],
+)
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("start_time", "2026-12-29T18:30:00Z"),
+        ("end_time", "2026-12-29T23:30:00Z"),
+    ],
+)
+def test_invalid_weather_hour_alignment(
+    client,
+    forecast_data,
+    endpoint,
+    field,
+    value,
+):
+    forecast_data["time_range"][field] = value
+
+    if endpoint == "compare/stream":
+        payload = {
+            "locations": [
+                forecast_data["location"],
+                {
+                    "name": "Ljubljana",
+                    "latitude": 46.05108,
+                    "longitude": 14.50513,
+                },
+            ],
+            "time_range": forecast_data["time_range"],
+        }
+
+    else:
+        payload = forecast_data
+
+    response = client.post(
+        f"/api/v1/observation-conditions/{endpoint}",
+        json=payload,
+    )
+
+    assert response.status_code == 422

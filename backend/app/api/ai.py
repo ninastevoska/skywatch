@@ -41,6 +41,7 @@ from app.schemas.ai import (
     EquipmentRecommendationResponse,
     ObservationGuideResponse,
 )
+from app.weather_time import floor_to_utc_hour
 
 from proto import observation_conditions_pb2 as pb2
 
@@ -90,7 +91,9 @@ async def get_weather_assessment(
             latitude=data.location.latitude,
             longitude=data.location.longitude,
         ),
-        time=data.time_range.start_time.isoformat(),
+        time=floor_to_utc_hour(
+            data.time_range.start_time
+        ).isoformat(),
     )
 
     try:

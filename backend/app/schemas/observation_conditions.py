@@ -6,6 +6,7 @@ from pydantic import (
     Field,
     model_validator,
 )
+from app.weather_time import floor_to_utc_hour
 
 
 class LocationData(BaseModel):
@@ -31,12 +32,27 @@ class TimeRangeInput(BaseModel):
 
         return self
 
+class WeatherTimeRangeInput(TimeRangeInput):
+    """Time interval aligned to full UTC weather forecast hours."""
+
+    @model_validator(mode="after")
+    def validate_hour_alignment(self):
+
+        for value in (self.start_time, self.end_time):
+
+            if value != floor_to_utc_hour(value):
+                raise ValueError(
+                    "Weather time intervals must be aligned "
+                    "to full UTC hours."
+                )
+
+        return self
 
 class ForecastInput(BaseModel):
     """Request for a weather forecast or observation windows."""
 
     location: LocationData
-    time_range: TimeRangeInput
+    time_range: WeatherTimeRangeInput
 
 
 class ConditionsInput(BaseModel):
@@ -53,7 +69,8 @@ class ComparisonInput(BaseModel):
         min_length=2,
         max_length=10,
     )
-    time_range: TimeRangeInput
+
+    time_range: WeatherTimeRangeInput
 
 
 class HourlyWeatherResponse(BaseModel):

@@ -175,6 +175,13 @@ Endpoints:
 
 The shared Protocol Buffers definition is located at `observation-conditions/proto/observation_conditions.proto`.
 
+Weather forecast, observation window and location comparison
+intervals must be aligned to full UTC hours.
+
+Individual weather assessments use the beginning of the
+corresponding UTC forecast hour. Observation plans and AI
+guides retain the user's original observation time.
+
 ## Location Explorer
 
 The core backend integrates with the Location Finder service through REST. Internally, the Location Finder API communicates with its worker through Windows Named Pipes.
