@@ -1,0 +1,71 @@
+:root {
+  /* Colors */
+  --color-background: #eff3f8;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #e4ebf4;
+
+  --color-primary: #4573af;
+  --color-primary-hover: #365e94;
+  --color-primary-light: #dce8f6;
+
+  --color-navigation: #233b59;
+  --color-navigation-text: #e8eef8;
+
+  --color-text-primary: #24354b;
+  --color-text-secondary: #52667d;
+  --color-text-inverse: #ffffff;
+
+  --color-border: #d8e1eb;
+  --color-focus: #4573af;
+
+  /* Semantic colors */
+  --color-success: #23765d;
+  --color-success-background: #e3f3ec;
+
+  --color-warning: #986517;
+  --color-warning-background: #fdf2dc;
+
+  --color-error: #b33b45;
+  --color-error-background: #fbe8ea;
+
+  --color-info: #35689d;
+  --color-info-background: #e4eef9;
+
+  --color-ai: #7861ae;
+
+  /* Typography */
+  --font-family: "Inter", system-ui, sans-serif;
+
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  /* Border radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(35, 59, 89, 0.06);
+  --shadow-md: 0 8px 24px rgba(35, 59, 89, 0.10);
+
+  /* Glassmorphism */
+  --glass-background: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-blur: 16px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}

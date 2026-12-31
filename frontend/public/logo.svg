@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">SkyWatch – Celestial</title>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.8">
+    <path stroke="#7295C9" d="M99 51C91 29 70 16 51 25C38 31 35 45 46 53C57 61 83 54 106 46C120 41 121 47 113 54C103 63 92 68 90 78"/>
+    <path stroke="#5D86C0" d="M28 48C26 59 10 65 10 71C10 77 25 76 40 70C58 64 80 66 85 80C90 95 76 107 62 105C47 103 37 91 34 82"/>
+  </g>
+  <g fill="#7295C9">
+    <path d="M28 21C28 28 32 32 39 32C32 32 28 36 28 43C28 36 24 32 17 32C24 32 28 28 28 21Z"/>
+    <path d="M102 82C102 89 106 93 113 93C106 93 102 97 102 104C102 97 98 93 91 93C98 93 102 89 102 82Z"/>
+  </g>
+</svg>
